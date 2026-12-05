@@ -1,0 +1,15 @@
+# Only the site is published: index.html and shared/. Everything else in this folder
+# (design notes, mockups, tool settings, the form builder) stays on this computer.
+/*
+!/index.html
+!/shared/
+!/.gitignore
+!/.nojekyll
+
+# no longer used by the page (the 3D Σ was dropped, and an old alternative layout)
+/shared/sigma.js
+/shared/demos-alt.js
+/shared/vendor/three.module.min.js
+/shared/vendor/jsm/
+/shared/assets/sigma.glb
+/shared/assets/hydrangea.webp
