@@ -319,7 +319,10 @@ function momentum() {
 // ---------- speed: the content answers how fast you scroll ----------
 // --sv (−1 … 1, down is positive) and --sa (its size) follow the scroll's speed with a little
 // inertia and settle back to 0 when the page stops; the CSS bends, trails and swells with them.
+// Mouse and trackpad only: they are set on <html>, so every scroll frame restyles the whole page,
+// which a phone pays for in dropped frames (and its own momentum scroll is enough motion).
 function speed() {
+  if (!matchMedia('(pointer: fine)').matches) return;
   let last = scrollY, v = 0, running = false;
   let shown = '';
   const set = (sv) => {

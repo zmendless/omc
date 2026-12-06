@@ -7,7 +7,8 @@
 // they are (each stroke carries its opacity in the ink's alpha; the library derives it from colour), the canvas is transparent
 // over the light page, scrolling carries the ink with the content (the top and bottom of the
 // screen, wherever they are, are the walls it runs into), the ?tune panel, and the safety net:
-// on a phone too slow for it, without WebGL, or with reduced motion, a still blue glow instead.
+// on phones and tablets (narrow or touch screens), without WebGL, or with reduced motion, a still
+// blue glow instead: on a phone the simulation costs battery and frame rate for little gain.
 //
 // ---------------------------------------------------------------------------------------------
 // MIT License
@@ -317,7 +318,7 @@ function getWebGLContext (canvas) {
 export function mountFluid(canvas, { onFail } = {}) {
   let stopped = false;
   const fail = () => { stopped = true; canvas.remove(); onFail?.(); };
-  if (reduce) return fail();
+  if (reduce || phone) return fail();
   const context = getWebGLContext(canvas);
   if (!context) return fail();
   const { gl, ext } = context;
