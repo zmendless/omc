@@ -14,3 +14,7 @@
 /shared/vendor/jsm/
 /shared/assets/sigma.glb
 /shared/assets/hydrangea.webp
+
+# for Google: Search Console ownership check and the page list
+!/googlef306f36871f8061b.html
+!/sitemap.xml
