@@ -22,7 +22,7 @@
 <link rel="preload" href="shared/fonts/denova-rounded-black-semexp.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="shared/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="shared/base.css?v=6">
+<link rel="stylesheet" href="shared/base.css?v=7">
 <style>
   /* everything the visitor reads as a label or heading is lowercase */
   h1, h2, h3, .btn, .nav, .lc, .cap { text-transform: lowercase; }
@@ -415,18 +415,6 @@
   html.motion .info > div.depth { transform: perspective(1200px) translate3d(0, calc(var(--q) * 110px + var(--sv, 0) * 16px), calc(var(--q) * -300px)) rotateX(calc(var(--q) * 24deg)); opacity: calc(1 - var(--q) * 0.95); }
   html.motion .info > div.depth + div.depth { transform: perspective(1200px) translate3d(0, calc(var(--q) * 110px + var(--sv, 0) * 34px), calc(var(--q) * -300px)) rotateX(calc(var(--q) * 24deg)); }
   html.motion .scene.depth { transform: perspective(1600px) translate3d(0, calc(var(--q) * 160px), calc(var(--q) * -520px)) rotateX(calc(var(--q) * 34deg)); opacity: calc(1 - var(--q) * 0.95); }
-  /* Phones (the same test fluid.js and liquid.js use): these boxes move on every scroll frame, and
-     a moving box with a 30px backdrop blur, a 3D tilt and a growing shadow is redrawn from scratch
-     each frame, which a phone's GPU cannot keep up with. There the boxes are near-opaque white
-     instead of frosted (no fluid runs behind them on a phone anyway), they rise flat instead of
-     tilting up, and their shadow stays still. */
-  @media (max-width: 819px), (pointer: coarse) {
-    .info > div, .demo, .win.glass { background: rgb(255 255 255 / 0.86); -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .scene::before { filter: none; }
-    html.motion .head.depth, html.motion .act-text.depth, html.motion .act .demo.depth, html.motion .info > div.depth,
-    html.motion .info > div.depth + div.depth, html.motion .scene.depth { transform: translate3d(0, calc(var(--q) * 48px), 0); }
-    html.motion .act .demo.depth { box-shadow: var(--glass-ring), var(--glass-hi), var(--glass-depth); }
-  }
 
   /* ---------- pages: the page counts 01 → 05 as you scroll ----------
      Each section head carries its number; the digits rise out of a mask with the head's --p
@@ -693,7 +681,7 @@
 </script>
 <script type="module">
   // the page's motion; separate, so a problem here cannot stop the pieces
-  import './shared/motion.js?v=7';
+  import './shared/motion.js?v=8';
 </script>
 <script type="module">
   // the blue fluid behind the page; started once the intro has settled, so it never competes with it

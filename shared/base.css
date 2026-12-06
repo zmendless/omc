@@ -97,10 +97,6 @@ h1, h2, h3, p, figure { margin: 0; }
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
 .btn-light:hover { background: #fff; }
-/* phones: no blur under the pills; it is redrawn on every scroll frame */
-@media (max-width: 819px), (pointer: coarse) {
-  .btn-light { background: rgb(255 255 255 / 0.88); -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
 .btn-sm { min-height: 32px; padding: 0 12px; font-size: 0.8125rem; }
 
 .toast {
