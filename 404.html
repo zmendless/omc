@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>sayfa bulunamadı · omc</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f7f8fa">
+<!-- GitHub Pages serves this page for any missing address under /omc/, at that address, so
+     every link and asset here is absolute; the Σ is inline and the styles are on the page. -->
+<link rel="icon" href="/omc/shared/assets/sigma-flat.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family: "Schibsted Grotesk"; font-weight: 400 900; font-display: swap; src: url("/omc/shared/fonts/schibsted-grotesk-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F; }
+  @font-face { font-family: "Schibsted Grotesk"; font-weight: 400 900; font-display: swap; src: url("/omc/shared/fonts/schibsted-grotesk-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
+  @font-face { font-family: "Denova Rounded"; font-weight: 900; font-display: swap; src: url("/omc/shared/fonts/denova-rounded-black-semexp.woff") format("woff"); }
+  :root { --bg: #f7f8fa; --ink: #0b0d12; --ink-2: #4b5260; --blue: #2f6fe0; --ease: cubic-bezier(0.16, 1, 0.3, 1); color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; display: grid; place-items: center; padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+    font-family: "Schibsted Grotesk", system-ui, -apple-system, sans-serif; line-height: 1.55; color: var(--ink); -webkit-font-smoothing: antialiased;
+    /* the still blue glow the home page shows when its fluid is off */
+    background:
+      radial-gradient(38% 30% at 18% 78%, rgb(47 111 224 / 0.16), transparent 70%),
+      radial-gradient(34% 28% at 84% 70%, rgb(106 168 240 / 0.18), transparent 70%),
+      var(--bg); }
+  ::selection { background: var(--blue); color: #fff; }
+  main { text-align: center; max-width: 30rem; }
+  .sigma { display: block; height: clamp(110px, 22svh, 180px); width: auto; margin: 0 auto 28px; fill: var(--blue); }
+  h1 { margin: 0; font-family: "Denova Rounded", "Schibsted Grotesk", system-ui, sans-serif; font-weight: 900; font-size: clamp(2rem, 9vw, 3rem);
+    line-height: 1.04; letter-spacing: -0.012em; text-wrap: balance; }
+  p { margin: 12px auto 0; max-width: 30ch; color: var(--ink-2); }
+  .code { margin-top: 6px; font-size: 0.75rem; letter-spacing: 0.02em; color: #646b78; font-variant-numeric: tabular-nums; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 26px; padding: 0 20px; border-radius: 999px;
+    font-weight: 600; font-size: 0.9375rem; color: #fff; background: var(--ink); text-decoration: none;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 6px 16px -8px rgb(11 13 18 / 0.6); transition: background 0.2s, scale 0.15s var(--ease); }
+  .btn:hover { background: #232733; }
+  .btn:active { scale: 0.97; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .sigma { animation: rise 0.9s var(--ease) both; }
+    h1, p, .btn { animation: rise 0.8s var(--ease) both; }
+    h1 { animation-delay: 0.12s; } p { animation-delay: 0.2s; } .btn { animation-delay: 0.28s; }
+    @keyframes rise { from { opacity: 0; translate: 0 14px; } }
+  }
+</style>
+</head>
+<body>
+<main>
+  <svg class="sigma" viewBox="540 380 1460 1850" aria-hidden="true"><path transform="rotate(-90 1296 1296)" d="M1294.87,1232.24c64.878,-0 849.469,-682.772 849.469,-682.772c58.861,-0 58.861,5.118 58.861,66.539l0,1420.36l-575.821,6.171l-0,-63.98c404.355,-53.743 496.486,-116.217 496.486,-548.723l-0,-591.177l-757.525,524.638c-10.237,7.677 -46.89,27.537 -70.335,27.537c-23.445,0 -60.098,-19.86 -70.335,-27.537l-757.525,-524.638l0,591.177c0,432.506 92.131,494.98 496.486,548.723l0,63.98l-575.821,-6.171l-0,-1420.36c-0,-61.421 -0,-66.539 58.861,-66.539c0,-0 782.321,682.772 847.199,682.772Z"/></svg>
+  <h1>bu sayfa tanımsız.</h1>
+  <p>aradığınız sayfa yok ya da taşınmış. tıpkı 1/0 gibi: bir cevabı yok.</p>
+  <p class="code">404</p>
+  <a class="btn" href="/omc/">ana sayfaya dön</a>
+</main>
+</body>
+</html>

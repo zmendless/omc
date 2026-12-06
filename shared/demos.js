@@ -26,6 +26,13 @@ export function icon(name) {
   t.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
   return t.content.firstChild;
 }
+// Replays a one-off CSS animation: drop the class, let the browser notice, add it back.
+const replay = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+
+// A step a drag has snapped to (a grid point, a tenth along the curve). shared/sound.js listens
+// for it and clicks, like a slider's detent; the demos only say that it happened.
+const snapped = (el) => el.dispatchEvent(new Event('snap', { bubbles: true }));
+
 // a slider row; `label` may be text or a node (a formula), `name` is what screen readers hear
 export function range(label, min, max, value, step = 1, name = label) {
   const input = h('input', { type: 'range', min, max, value, step, 'aria-label': name });
@@ -120,6 +127,7 @@ export function gradeCheck(el) {
     if (focus) buttons[i].focus();
     const v = options[i][0];
     verdict.className = 'verdict';
+    replay(verdict, 'swap');   // the new answer eases in, so a second pick reads as a change
     if (v === 'x') verdict.textContent = 'kulüp sadece orhangazi fen lisesi öğrencileri için.';
     else if (v === '12') verdict.textContent = 'kulübe sadece 9., 10. ve 11. sınıf öğrencileri katılabilir.';
     else {
@@ -148,11 +156,13 @@ export function discussion(el) {
     ...(t.photo ? [h('button', { type: 'button', class: 'shot', 'aria-label': 'fotoğrafı büyüt', onclick: () => viewPhoto(t.photo) }, t.photo()), h('span', { class: 't' }, ...rich(t.text))]
       : [h('span', { class: 't' }, ...rich(t))])));
   list.append(...msgs);
-  const again = h('button', { type: 'button', class: 'btn btn-light btn-sm', onclick: () => play() }, icon('rotate-ccw'), h('span', {}, 'baştan oynat'));
+  const again = h('button', { type: 'button', class: 'btn btn-light btn-sm', onclick: () => play(true) }, icon('rotate-ccw'), h('span', {}, 'baştan oynat'));
   el.append(h('p', { class: 'cap' }, 'örnek tartışma'), list, h('div', { class: 'ctl end' }, again));
 
   let timers = [];
-  function play() {
+  // `replay`: the visitor asked for it, so each message lands with a sound (shared/sound.js
+  // listens for `chat-message`); the first, automatic play stays silent
+  function play(replay) {
     timers.forEach(clearTimeout); timers = [];
     if (reduce) { msgs.forEach((m) => m.className = m.className.replace(/ (typing|shown)/g, '') + ' shown'); return; }
     msgs.forEach((m) => m.classList.remove('typing', 'shown'));
@@ -161,7 +171,10 @@ export function discussion(el) {
       timers.push(setTimeout(() => m.classList.add('typing'), t));
       const said = lines[msgs.indexOf(m)][1];
       t += 700 + (said.photo ? 40 + said.text.length : said.length) * 12;
-      timers.push(setTimeout(() => { m.classList.remove('typing'); m.classList.add('shown'); }, t));
+      timers.push(setTimeout(() => {
+        m.classList.remove('typing'); m.classList.add('shown');
+        if (replay) m.dispatchEvent(new Event('chat-message', { bubbles: true }));
+      }, t));
       t += 350;
     });
   }
@@ -174,14 +187,26 @@ let viewer;
 function viewPhoto(draw) {
   if (!viewer) {
     viewer = h('dialog', { class: 'viewer', 'aria-label': 'fotoğraf' });
-    viewer.addEventListener('click', (e) => { if (e.target === viewer) viewer.close(); });
+    viewer.addEventListener('click', (e) => { if (e.target === viewer) closeViewer(); });
+    viewer.addEventListener('cancel', (e) => { e.preventDefault(); closeViewer(); });   // Esc leaves the same way
     document.body.append(viewer);
   }
   viewer.replaceChildren(
-    h('button', { type: 'button', class: 'viewer-x', 'aria-label': 'kapat', onclick: () => viewer.close() }, '×'),
+    h('button', { type: 'button', class: 'viewer-x', 'aria-label': 'kapat', onclick: closeViewer }, '×'),
     h('div', { class: 'viewer-pic' }, draw()),
   );
+  viewer.classList.remove('closing');
   viewer.showModal();
+}
+// it leaves a little faster than it came, then really closes
+function closeViewer() {
+  if (!viewer.open || viewer.classList.contains('closing')) return;
+  if (reduce) return viewer.close();
+  viewer.classList.add('closing');
+  // `done` unhooks itself, so a late animationend cannot close the next opening
+  const done = () => { clearTimeout(timer); viewer.removeEventListener('animationend', done); viewer.classList.remove('closing'); viewer.close(); };
+  const timer = setTimeout(done, 400);   // if the animation never reports its end, still close
+  viewer.addEventListener('animationend', done, { once: true });
 }
 
 // The graph student 2 sends in the chat: y = 1/x, rising to +∞ on the right of 0 and
@@ -249,6 +274,7 @@ export function halving(el) {
   const n = range('terim', 1, 10, 3, 1, 'terim sayısı');
   const sum = h('p', { class: 'readout big' });
   n.input.addEventListener('input', draw);
+  let shown = 0;   // pieces painted last time: only a new piece grows in, a removed one just goes
   el.append(h('p', { class: 'cap' }, 'her adımda kalan parçanın yarısını boyuyoruz'), svg, sum, n.row,
     h('p', { class: 'cap note' }, 'boyanmayan parça her adımda yarıya iner, ama hiç bitmez. toplam 1’e yaklaşır.'));
 
@@ -261,7 +287,9 @@ export function halving(el) {
       let p;
       if (i % 2 === 0) { p = { x, y, w: w / 2, h: hh }; x += w / 2; w /= 2; }
       else { p = { x, y, w, h: hh / 2 }; y += hh / 2; hh /= 2; }
-      s('rect', { class: 'cell' + (i % 2 ? ' alt' : ''), x: o + p.x * S + 1, y: o + p.y * S + 1, width: p.w * S - 2, height: p.h * S - 2, rx: 3 }, g);
+      // the newest piece is painted into the half of what remained: it grows from the cut edge
+      const grow = i === k - 1 && k > shown && shown > 0 && !reduce ? ' grow ' + (i % 2 ? 'down' : 'across') : '';
+      s('rect', { class: 'cell' + (i % 2 ? ' alt' : '') + grow, x: o + p.x * S + 1, y: o + p.y * S + 1, width: p.w * S - 2, height: p.h * S - 2, rx: 3 }, g);
       if (p.w * S >= 30 && p.h * S >= 24) {
         const t = svgTex(g, 'mid' + (i % 2 ? '' : ' on-dark'));
         t.set(`\\dfrac{1}{${2 ** (i + 1)}}`); t.at(o + (p.x + p.w / 2) * S, o + (p.y + p.h / 2) * S);
@@ -271,6 +299,7 @@ export function halving(el) {
     if (w * S >= 40 && hh * S >= 24) svgText(g, o + (x + w / 2) * S, o + (y + hh / 2) * S, 'kalan', 'lbl soft');
     const terms = k <= 4 ? Array.from({ length: k }, (_, i) => `\\tfrac{1}{${2 ** (i + 1)}}`).join(' + ')
       : `\\tfrac{1}{2} + \\tfrac{1}{4} + \\dots + \\tfrac{1}{${2 ** k}}`;
+    shown = k;
     svg.setAttribute('aria-label', `${k} parça boyandı, kalan 1/${2 ** k}`);
     setTex(sum, `${terms} = 1 - \\tfrac{1}{${2 ** k}}`);
   }
@@ -524,7 +553,9 @@ export function cauchy(el) {
   function move(v, c) {
     c = c.map((t) => Math.max(-4, Math.min(4, t)));
     if (!c[0] && !c[1]) return;   // an arrow needs a length
+    if (c[0] === v.c[0] && c[1] === v.c[1]) return;
     v.c = c; draw();
+    snapped(svg);
   }
   function draw() {
     const [[a1, a2], [b1, b2]] = vecs.map((v) => v.c);
@@ -560,6 +591,9 @@ export function calculus(el) {
     { id: 'integral', label: 'integral', note: 'hız–zaman grafiğinin altındaki alan, gidilen yoldur.' },
   ];
   const seg = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'kavram seç' });
+  // one white pill that slides to the chosen tab, instead of each tab lighting up on its own
+  const pill = h('span', { class: 'seg-pill', 'aria-hidden': 'true' });
+  seg.append(pill);
   const note = h('p', { class: 'cap note' });
   const panes = {}, foots = {};
   for (const t of tabs) {
@@ -576,13 +610,22 @@ export function calculus(el) {
   });
   el.append(seg, ...Object.values(panes), note, ...Object.values(foots));
 
+  let current = null;
+  const placePill = () => { if (current) { pill.style.width = current.btn.offsetWidth + 'px'; pill.style.translate = `${current.btn.offsetLeft - 4}px 0`; } };
+  new ResizeObserver(placePill).observe(seg);   // fonts settling change the tabs' widths
   function show(t) {
+    const switched = current && current !== t;
+    current = t;
     for (const o of tabs) {
       const on = o === t;
       o.btn.setAttribute('aria-selected', on); o.btn.tabIndex = on ? 0 : -1;
       panes[o.id].hidden = !on; foots[o.id].hidden = !on;
     }
     note.replaceChildren(...rich(t.note));
+    placePill();
+    if (!switched) return requestAnimationFrame(() => seg.classList.add('ready'));   // the first placing does not slide
+    // the concept is drawn for you: the curve traces itself, then what it explains settles in
+    if (!reduce) replay(panes[t.id], 'enter');
   }
 
   function plot(pane, X0, X1, Y0, Y1, label) {
@@ -607,7 +650,7 @@ export function calculus(el) {
   {
     const f = (x) => x + 1;   // (x² − 1)/(x − 1), wherever x ≠ 1
     const P = plot(panes.limit, -0.5, 3, 0, 4, 'f(x) = (x² − 1)/(x − 1) grafiği; x = 1 noktasında delik var, x 1’e yaklaştıkça f(x) 2’ye yaklaşıyor');
-    s('path', { class: 'curve', d: P.trace(f) }, P.svg);
+    s('path', { class: 'curve', d: P.trace(f), pathLength: 1 }, P.svg);
     const guides = s('g', { class: 'guides' }, P.svg);
     const left = s('circle', { class: 'dot p', r: 4.5 }, P.svg), right = s('circle', { class: 'dot p', r: 4.5 }, P.svg);
     s('circle', { class: 'hole', cx: P.sx(1), cy: P.sy(2), r: 5.5 }, P.svg);   // on top: the hole stays visible as the points close in
@@ -634,14 +677,16 @@ export function calculus(el) {
     const df = (x) => 0.54 * x ** 2 - 1.8 * x + 0.6;
     const X0 = -1, X1 = 4.6;
     const P = plot(panes.turev, X0, X1, -0.2, 4, 'eğri ve teğet; noktayı sürükle ya da ok tuşlarını kullan');
-    s('path', { class: 'curve', d: P.trace(f) }, P.svg);
+    s('path', { class: 'curve', d: P.trace(f), pathLength: 1 }, P.svg);
     const tan = s('line', { class: 'tan' }, P.svg);
     const hit = s('circle', { class: 'handle-hit', r: 24 }, P.svg), handle = s('circle', { class: 'handle', r: 8 }, P.svg);
     const out = h('span', { class: 'readout' });
     foots.turev.append(out, h('span', { class: 'cap' }, 'noktayı sürükle'));
     let kx = 0.5;
     const place = (x) => {
-      x = Math.min(Math.max(x, X0 + 0.15), X1 - 0.15); kx = x;
+      x = Math.min(Math.max(x, X0 + 0.15), X1 - 0.15);
+      if (Math.round(x * 10) !== Math.round(kx * 10)) snapped(P.svg);   // each tenth of x
+      kx = x;
       const px = P.sx(x), py = P.sy(f(x));
       lineAt(tan, px, py, df(x), P.k, 70);
       for (const c of [handle, hit]) { c.setAttribute('cx', px); c.setAttribute('cy', py); }
@@ -663,7 +708,7 @@ export function calculus(el) {
     const X0 = 0, X1 = 5;
     const P = plot(panes.integral, X0, X1, 0, 4, 'eğrinin altındaki alan, dikdörtgenlerle toplanıyor');
     const slats = s('g', {}, P.svg);
-    s('path', { class: 'curve', d: P.trace(f) }, P.svg);
+    s('path', { class: 'curve', d: P.trace(f), pathLength: 1 }, P.svg);
     const r = range('dikdörtgen', 1, 7, 2);
     const out = h('span', { class: 'readout' });
     foots.integral.append(r.row, out);

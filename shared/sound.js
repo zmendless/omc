@@ -1,11 +1,16 @@
 // Small interface sounds (Kenney "Interface Sounds", CC0; see sounds/LICENSE.txt).
 // On by default; the speaker toggle in the bar turns them off, and the choice is remembered
 // on this device. Browsers only allow audio after a tap, so the sounds are fetched and decoded
-// on the first one, and anything before that stays silent. Only deliberate choices make a
-// sound (joining, picking a grade, switching a tab), and quietly: ordinary buttons, sliders
-// and the chat stay silent, because constant clicks read as noise.
-const FILES = { tick: 'tick', select: 'select', join: 'join' };
-const VOLUME = { tick: 0.14, select: 0.16, join: 0.22 };
+// on the first one, and anything before that stays silent. Everything is quiet, so it reads as
+// feel rather than noise:
+//   - joining, switching a tab: join, select
+//   - picking a grade: grade (a short glass ding) for 9, 10 and 11, the ones that can join; tick for the rest
+//   - other buttons: pop
+//   - sliders, and drags in the demos: a detent tick on every step (the demos send `snap`)
+//   - the chat, when the visitor replays it: a bubble as each message lands
+const FILES = { tick: 'tick', select: 'select', join: 'join', pop: 'pop', detent: 'detent', grade: 'grade', bubble: 'bubble' };
+const VOLUME = { tick: 0.14, select: 0.16, join: 0.22, pop: 0.16, detent: 0.1, grade: 0.16, bubble: 0.14 };
+const GAP = { detent: 60 };   // ms before the same sound may ring again; sliders step fast
 const KEY = 'omc-sound';
 
 let ctx, buffers = {}, loading;
@@ -31,7 +36,7 @@ export function play(name) {
   if (!on || !ctx || !buffers[name]) return;
   if (ctx.state === 'suspended') ctx.resume();
   const now = performance.now();
-  if (now - (last[name] || 0) < 45) return;   // quick repeats ring once
+  if (now - (last[name] || 0) < (GAP[name] ?? 45)) return;   // quick repeats ring once
   last[name] = now;
   const src = ctx.createBufferSource(), gain = ctx.createGain();
   gain.gain.value = VOLUME[name] ?? 0.3;
@@ -65,7 +70,13 @@ export function wireSound() {
     const t = e.target.closest?.('button, a, [role="radio"], [role="tab"]');
     if (!t || t === btn) return;
     if (t.matches('.btn-join')) play('join');
+    else if (t.matches('.grades [data-v="9"], .grades [data-v="10"], .grades [data-v="11"]')) play('grade');
     else if (t.matches('[role="radio"]')) play('tick');
     else if (t.matches('[role="tab"]')) play('select');
+    else if (t.matches('button, .btn')) play('pop');
   });
+  // sliders and drags: a tick per step
+  document.addEventListener('input', (e) => { if (e.target.type === 'range') play('detent'); });
+  document.addEventListener('snap', () => play('detent'));
+  document.addEventListener('chat-message', () => play('bubble'));
 }

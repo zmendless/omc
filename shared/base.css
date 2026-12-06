@@ -49,6 +49,20 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 88px; }
+/* the scrollbar in the page's colours: thin, a soft blue thumb on no track (mouse devices; phones
+   draw their own overlay bar) */
+@media (pointer: fine) {
+  html { scrollbar-width: thin; scrollbar-color: rgb(47 111 224 / 0.45) transparent; }
+  html::-webkit-scrollbar { width: 10px; }
+  html::-webkit-scrollbar-track { background: transparent; }
+  html::-webkit-scrollbar-thumb { background: rgb(47 111 224 / 0.45); border-radius: 999px; border: 3px solid var(--bg); }
+  html::-webkit-scrollbar-thumb:hover { background: var(--blue); }
+}
+/* links within the page glide on touch screens too (with a mouse, shared/motion.js glides them;
+   CSS smoothing there would fight its frame-by-frame scrolling) */
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
 body {
   margin: 0;
   -webkit-user-select: none;

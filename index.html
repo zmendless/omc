@@ -22,7 +22,7 @@
 <link rel="preload" href="shared/fonts/denova-rounded-black-semexp.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="shared/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="shared/base.css?v=7">
+<link rel="stylesheet" href="shared/base.css?v=8">
 <style>
   /* everything the visitor reads as a label or heading is lowercase */
   h1, h2, h3, .btn, .nav, .lc, .cap { text-transform: lowercase; }
@@ -91,6 +91,16 @@
   .grades button[aria-checked="true"] { background: var(--ink); color: #fff; }
   .verdict { margin-top: 14px; min-height: 1.6em; color: var(--ink-2); }
   .verdict.yes { color: var(--ink); font-weight: 600; }
+  .verdict.swap { animation: verdictIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+  @media (prefers-reduced-motion: reduce) {
+    .verdict.swap { animation-name: fadeIn; }
+    .seg.ready .seg-pill { transition: none; }
+    .seg button:active, .grades button:active { scale: none; }
+    .viewer[open] { animation-name: fadeIn; }
+  }
+  @keyframes verdictIn { from { opacity: 0; translate: 0 5px; } }
+  .grades button { transition: background 0.2s, color 0.2s, scale 0.15s var(--ease); }
+  .grades button:active { scale: 0.95; }
   .verdict a { color: var(--blue); text-underline-offset: 3px; }
   .zero { display: flex; align-items: center; gap: 20px; margin-top: 14px; }
   .zero b { font-family: var(--display); font-weight: 900; font-size: clamp(5.5rem, 26vw, 8.5rem); line-height: 0.85; color: var(--blue); }
@@ -137,6 +147,12 @@
   .readout.lim .katex { font-size: 1em; }
   /* halving: ½ + ¼ + ⅛ + … */
   .cell.alt { fill: var(--blue-3); }
+  /* the newest piece is painted into what remained: it grows from the cut edge */
+  .cell.grow { transform-box: fill-box; animation: 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .cell.grow.across { transform-origin: 0 50%; animation-name: growX; }
+  .cell.grow.down { transform-origin: 50% 0; animation-name: growY; }
+  @keyframes growX { from { transform: scaleX(0); } }
+  @keyframes growY { from { transform: scaleY(0); } }
   .lbl { font: 600 12px "Schibsted Grotesk", system-ui, sans-serif; fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
   .lbl.soft { fill: var(--ink-3); font-weight: 500; }
   .gap { fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
@@ -189,6 +205,12 @@
   .viewer::backdrop { background: rgb(11 13 18 / 0.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .viewer[open] { animation: viewerIn 0.3s var(--ease); }
   @keyframes viewerIn { from { opacity: 0; transform: scale(0.94); } }
+  .viewer[open]::backdrop { animation: fadeIn 0.3s ease; }
+  .viewer.closing { animation: viewerOut 0.18s ease-in forwards; }
+  .viewer.closing::backdrop { animation: fadeOut 0.18s ease-in forwards; }
+  @keyframes viewerOut { to { opacity: 0; transform: scale(0.97); } }
+  @keyframes fadeIn { from { opacity: 0; } }
+  @keyframes fadeOut { to { opacity: 0; } }
   .viewer-pic svg { width: 100%; height: auto; max-height: calc(92vh - 32px); display: block; }
   .viewer-pic .fo > div { font-size: 11px; }
   .viewer-x { position: absolute; top: -14px; right: -14px; width: 40px; height: 40px; border: 0; border-radius: 50%; cursor: pointer;
@@ -255,6 +277,20 @@
   .seg { display: flex; gap: 4px; margin: 14px 14px 0; padding: 4px; border-radius: 12px; background: rgb(11 13 18 / 0.05); width: fit-content; }
   .seg button { font: inherit; font-size: 0.8125rem; font-weight: 600; border: 0; background: none; color: var(--ink-2); height: 32px; padding: 0 14px; border-radius: 9px; cursor: pointer; text-transform: lowercase; }
   .seg button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: var(--glass-ring), 0 2px 6px -2px rgb(30 50 90 / 0.2); }
+  /* one pill slides to the chosen tab (demos.js places it); the tabs sit on top of it */
+  .seg { position: relative; }
+  .seg button { position: relative; z-index: 1; transition: color 0.25s ease, scale 0.15s var(--ease); }
+  .seg button[aria-selected="true"] { background: none; box-shadow: none; }
+  .seg button:active { scale: 0.96; }
+  .seg-pill { position: absolute; left: 4px; top: 4px; bottom: 4px; width: 0; border-radius: 9px; background: #fff;
+    box-shadow: var(--glass-ring), 0 2px 6px -2px rgb(30 50 90 / 0.2); }
+  .seg.ready .seg-pill { transition: translate 0.4s cubic-bezier(0.16, 1, 0.3, 1), width 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+  /* a chosen concept is drawn for you: the curve traces itself left to right, then the points,
+     tangent or rectangles it explains settle in under it */
+  .pane.enter .curve { stroke-dasharray: 1; animation: trace 0.75s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .pane.enter svg > :not(.grid):not(.curve) { animation: settle 0.35s ease 0.4s both; }
+  @keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes settle { from { opacity: 0; } }
   .pane { padding: 8px 8px 0; }
   .pane svg { width: 100%; height: auto; max-height: 360px; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
   .win .note { padding: 0 16px 10px; text-align: center; }
@@ -665,9 +701,9 @@
 
 <script type="module">
   // the interactive pieces, each on its own: one failing does not leave the others empty
-  import * as demos from './shared/demos.js?v=3';
+  import * as demos from './shared/demos.js?v=6';
   import { wireJoin } from './shared/join.js?v=3';
-  import { wireSound } from './shared/sound.js?v=2';
+  import { wireSound } from './shared/sound.js?v=8';
   // formulas written in the page itself, as LaTeX
   document.querySelectorAll('.math').forEach((el) => demos.setTex(el, el.textContent));
   const run = (name, el) => { try { demos[name](el); } catch (err) { console.error(name, err); } };
@@ -680,8 +716,14 @@
   document.addEventListener('join-link', (e) => wireJoin(e.target));
 </script>
 <script type="module">
+  // visit counting (off until shared/count.js has its GoatCounter code); on its own, so a blocked
+  // counter can never stop the page
+  import { wireCount } from './shared/count.js?v=2';
+  wireCount();
+</script>
+<script type="module">
   // the page's motion; separate, so a problem here cannot stop the pieces
-  import './shared/motion.js?v=8';
+  import './shared/motion.js?v=11';
 </script>
 <script type="module">
   // the blue fluid behind the page; started once the intro has settled, so it never competes with it

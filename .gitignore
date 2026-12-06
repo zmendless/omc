@@ -1,7 +1,8 @@
-# Only the site is published: index.html and shared/. Everything else in this folder
+# Only the site is published: index.html, 404.html and shared/. Everything else in this folder
 # (design notes, mockups, tool settings, the form builder) stays on this computer.
 /*
 !/index.html
+!/404.html
 !/shared/
 !/.gitignore
 !/.nojekyll
