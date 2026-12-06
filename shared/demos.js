@@ -129,7 +129,6 @@ export function gradeCheck(el) {
     verdict.className = 'verdict';
     replay(verdict, 'swap');   // the new answer eases in, so a second pick reads as a change
     if (v === 'x') verdict.textContent = 'kulüp sadece orhangazi fen lisesi öğrencileri için.';
-    else if (v === '12') verdict.textContent = 'kulübe sadece 9., 10. ve 11. sınıf öğrencileri katılabilir.';
     else {
       verdict.classList.add('yes');
       verdict.replaceChildren('katılabilirsiniz. ', h('a', { href: '#katil', 'data-join': '' }, 'başvur'));

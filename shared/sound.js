@@ -4,7 +4,7 @@
 // on the first one, and anything before that stays silent. Everything is quiet, so it reads as
 // feel rather than noise:
 //   - joining, switching a tab: join, select
-//   - picking a grade: grade (a short glass ding) for 9, 10 and 11, the ones that can join; tick for the rest
+//   - picking a grade: grade (a short glass ding) for 9 to 12, the ones that can join; tick for another school
 //   - other buttons: pop
 //   - sliders, and drags in the demos: a detent tick on every step (the demos send `snap`)
 //   - the chat, when the visitor replays it: a bubble as each message lands
@@ -70,7 +70,7 @@ export function wireSound() {
     const t = e.target.closest?.('button, a, [role="radio"], [role="tab"]');
     if (!t || t === btn) return;
     if (t.matches('.btn-join')) play('join');
-    else if (t.matches('.grades [data-v="9"], .grades [data-v="10"], .grades [data-v="11"]')) play('grade');
+    else if (t.matches('.grades [data-v="9"], .grades [data-v="10"], .grades [data-v="11"], .grades [data-v="12"]')) play('grade');
     else if (t.matches('[role="radio"]')) play('tick');
     else if (t.matches('[role="tab"]')) play('select');
     else if (t.matches('button, .btn')) play('pop');
