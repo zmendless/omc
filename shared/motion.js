@@ -50,25 +50,22 @@ function split(el, base = 0) {
 
 // ---------- the hero logo, lit once ----------
 // The white OMC carries an SVG lighting filter (bevel, sheen, shadow). Browsers recompute that
-// filter whenever the logo moves, which made the first screen stutter while scrolling, and the
-// loader's zoom blows the logo up far past any picture of it. So the filter is rebuilt from
-// parts that need no live filter: the soft shadow and the soft sheen are drawn through the
-// filter once, into images, and the hard parts are vector: the white letters, and the dark rim
-// inside their lower right edges (the filter's 8-unit inner ring, moved 4, 6) as a stroke
-// clipped to them. Each letter becomes a group, `.letter`, that the loader's zoom copies.
+// filter whenever the logo moves, which made the first screen stutter while scrolling. So each
+// letter is drawn through the filter once, into an image of the same place and size, and the
+// images replace the live filter. The look is identical; moving it is now just moving a picture.
 async function bakeMark() {
   const svg = document.querySelector('.hero .mark-white');
   const g = svg?.querySelector('g[filter]'), filter = svg?.querySelector('filter');
   if (!g || !filter) return;
   const vb = svg.viewBox.baseVal, pad = 120;   // room around each letter for its soft shadow
-  const px = 2 * svg.getBoundingClientRect().width / vb.width;   // image pixels per logo unit
+  const px = Math.min(2, devicePixelRatio || 1) * svg.getBoundingClientRect().width / vb.width;   // image pixels per logo unit
   const paths = [...g.querySelectorAll('path')];
   // each letter is drawn only over its own box: a third of the area, a third of the work
   const boxes = paths.map((p) => { const b = p.getBBox(); return [b.x - pad, b.y - pad, b.width + 2 * pad, b.height + 2 * pad]; });
-  const bake = (f, scale) => Promise.all(paths.map(async (p, i) => {
-    const box = boxes[i], W = Math.ceil(box[2] * scale), H = Math.ceil(box[3] * scale);
+  const urls = await Promise.all(paths.map(async (p, i) => {
+    const box = boxes[i], W = Math.ceil(box[2] * px), H = Math.ceil(box[3] * px);
     const src = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${box.join(' ')}">`
-      + `<defs>${f.outerHTML}</defs><g filter="url(#${f.id})" fill="#fff"><path d="${p.getAttribute('d')}"/></g></svg>`;
+      + `<defs>${filter.outerHTML}</defs><g filter="url(#${filter.id})" fill="#fff"><path d="${p.getAttribute('d')}"/></g></svg>`;
     const url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
     try {
       const im = new Image();
@@ -81,34 +78,14 @@ async function bakeMark() {
       return URL.createObjectURL(blob);
     } finally { URL.revokeObjectURL(url); }
   }));
-  // the filter with only one of its layers kept
-  const only = (part) => {
-    const f = filter.cloneNode(true);
-    f.id = `${filter.id}-${part}`;
-    f.querySelectorAll(`feMergeNode:not([in="${part}"])`).forEach((n) => n.remove());
-    return f;
-  };
-  const [shadows, shines] = await Promise.all([bake(only('shadow'), px / 2), bake(only('shine'), px)]);
   const NS = 'http://www.w3.org/2000/svg';
-  const el = (tag, attrs, ...kids) => {
-    const e = document.createElementNS(NS, tag);
-    for (const k in attrs) e.setAttribute(k, attrs[k]);
-    e.append(...kids);
-    return e;
-  };
-  const image = (href, i) => el('image', { href, x: boxes[i][0], y: boxes[i][1], width: boxes[i][2], height: boxes[i][3], preserveAspectRatio: 'none' });
-  const defs = svg.querySelector('defs');
-  g.replaceWith(...paths.map((p, i) => {
-    const d = p.getAttribute('d'), clip = `${filter.id}-clip-${i}`;
-    defs.append(el('clipPath', { id: clip }, el('path', { d })));
-    return el('g', { class: `letter l${i + 1}` },
-      image(shadows[i], i),
-      el('path', { d, fill: '#fff' }),
-      el('g', { 'clip-path': `url(#${clip})` },
-        // the ring is cut to the letter before it moves, as in the filter
-        el('g', { transform: 'translate(4 6)' }, el('g', { 'clip-path': `url(#${clip})` },
-          el('path', { d, fill: 'none', stroke: '#4a6a92', 'stroke-opacity': 0.28, 'stroke-width': 16, 'stroke-linejoin': 'round' }))),
-        image(shines[i], i)));
+  g.replaceWith(...urls.map((href, i) => {
+    const im = document.createElementNS(NS, 'image');
+    im.setAttribute('href', href);
+    im.setAttribute('class', `letter l${i + 1}`);
+    ['x', 'y', 'width', 'height'].forEach((k, j) => im.setAttribute(k, boxes[i][j]));
+    im.setAttribute('preserveAspectRatio', 'none');
+    return im;
   }));
 }
 
@@ -132,7 +109,6 @@ function roll(btn) {
 async function loader() {
   const box = document.querySelector('.loader');
   if (!box) return;
-  root.classList.add('landing');   // under the loader: the hero's photo and logo wait for the zoom (zoomOut)
   const odo = odometer();
   box.querySelector('.loader-num').append(odo.el);
   odo.set('000');
@@ -160,95 +136,8 @@ async function loader() {
   removeEventListener('keydown', skipIt);
   if (skip) odo.set('100', true);
   await wait(skip ? 120 : 260);
-  await zoomOut(box);   // the rest of the first screen comes in as the logo settles
-}
-
-// ---------- the loader's dark, zoomed out onto the hero logo ----------
-// The dark of the loader is the OMC itself, so close that only the middle of the M fills the
-// screen. It zooms out (the scale on a log curve, so every moment feels the same
-// speed), turns from the loader's colour to white (if the loader is not white already), and lands exactly on the hero's white OMC, which then takes
-// its place. It is drawn by changing the viewBox, so the letters stay sharp at every size.
-function zoomOut(box) {
-  const mark = document.querySelector('.hero .mark-white'), src = document.querySelector('.nav .mark');
-  if (!mark || !src) { root.classList.replace('landing', 'landed'); box.remove(); return Promise.resolve(); }
-  // A copy of the hero's own letters (bakeMark rebuilt them from vector outlines and two soft
-  // images, so they stay sharp blown up this far), so the landing changes nothing: the copy
-  // and the logo it lands on are the same drawing. Their clip paths stay in the hero's <defs>.
-  // If they were not rebuilt in time: the flat letters alone.
-  const lit = [...mark.querySelectorAll('.letter')];
-  const baked = lit.length > 0;
-  const svg = src.cloneNode(true);
-  if (baked) svg.replaceChildren(...lit.map((l) => { const c = l.cloneNode(true); c.removeAttribute('class'); return c; }));
-  svg.setAttribute('class', 'loader-logo');
-  svg.setAttribute('preserveAspectRatio', 'xMinYMin meet');
-  box.prepend(svg);
-  const W = innerWidth, H = innerHeight;
-  // where the hero's logo sits on screen, and its scale (screen pixels per logo unit)
-  const vb = mark.viewBox.baseVal, r = mark.getBoundingClientRect();
-  const z1 = r.width / vb.width;
-  // the centre of the logo: the black V in the middle of the M (its vertices are at y 1256 and
-  // 1333), and a scale at which a 60 × 50 box around it (all black) covers the screen
-  const P = { x: 1312, y: 1292 };
-  const z0 = Math.max(W / 60, H / 50, z1 * 2);
-  const end = { x: r.left + (P.x - vb.x) * z1, y: r.top + (P.y - vb.y) * z1 };   // P on screen once landed
-  const ink = getComputedStyle(box).backgroundColor.match(/\d+/g).map(Number);
-  const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
-  const view = (t) => {   // the part of the logo on screen at time t (0..1): x, y, and logo units per pixel
-    const e = ease(t);
-    const z = Math.exp(Math.log(z0) + (Math.log(z1) - Math.log(z0)) * e);
-    const sx = W / 2 + (end.x - W / 2) * e, sy = H / 2 + (end.y - H / 2) * e;   // where P is on screen
-    return [P.x - sx / z, P.y - sy / z, 1 / z];
-  };
-  const draw = (t) => {
-    const [x, y, u] = view(t);
-    svg.setAttribute('viewBox', `${x} ${y} ${W * u} ${H * u}`);
-    const c = clamp((t - 0.45) / 0.5, 0, 1);   // ink to white over the second half
-    svg.style.fill = `rgb(${ink.slice(0, 3).map((v) => Math.round(v + (255 - v) * c)).join(' ')})`;
-  };
-  draw(0);
-  box.classList.add('zooming');
-  const DUR = 1500, t0 = performance.now();
-  // The rest of the first screen comes in so that it is already moving when the zoom uncovers
-  // it: find when the heading comes out from behind the letters (it depends on the screen), and
-  // start so that its words begin dropping (half a second after the start, see split) a quarter
-  // of a second before that. If that is sooner than half a second in, the start is now and the
-  // words' own delay is shortened to match.
-  const h1 = document.querySelector('.hero h1')?.getBoundingClientRect(), outlines = [...src.querySelectorAll('path')];
-  let uncovered = 0.4;
-  if (h1) for (let t = 0; t <= 1; t += 0.02) {
-    const [x, y, u] = view(t);
-    let hit = 0, n = 0;
-    for (let fx = 0.05; fx < 1; fx += 0.1) for (let fy = 0.1; fy < 1; fy += 0.2) {
-      const p = new DOMPoint(x + (h1.left + h1.width * fx) * u, y + (h1.top + h1.height * fy) * u);
-      n++;
-      if (outlines.some((o) => o.isPointInFill(p))) hit++;
-    }
-    if (hit / n < 0.5) { uncovered = t; break; }
-  }
-  const lead = uncovered * DUR - 250;   // ms into the zoom at which the heading's words begin
-  const START = Math.max(0, (lead - 520) / DUR);
-  if (lead < 520) {
-    const shift = Math.max(0, lead) - 520;
-    for (const w of document.querySelectorAll('.hero h1 .wi')) w.style.transitionDelay = `${parseFloat(w.style.transitionDelay) + shift}ms`;
-    root.style.setProperty('--intro-shift', `${shift}ms`);   // and what follows it in (the CSS delays add this)
-  }
-  let landed;
-  const done = new Promise((r) => { landed = r; });   // resolved at START
-  const step = (now) => {
-    const t = Math.min(1, (now - t0) / DUR);
-    draw(t);
-    if (t >= START) landed();
-    if (t < 1) { requestAnimationFrame(step); return; }
-    // landed: the hero's own logo appears under the copy; the lit copy looks the same and simply
-    // goes, the flat one fades away
-    root.classList.replace('landing', 'landed');
-    if (baked) { box.remove(); return; }
-    svg.style.transition = 'opacity 0.3s ease';
-    svg.style.opacity = '0';
-    setTimeout(() => box.remove(), 320);
-  };
-  requestAnimationFrame(step);
-  return done;
+  box.classList.add('out');
+  await wait(260);   // the curtain is still lifting when the hero begins
 }
 
 // ---------- scroll-linked: hero drift and blocks rising out of the distance ----------
@@ -539,7 +428,6 @@ async function run() {
   cursorRing();
   await wait(1700);   // the hero has settled
   root.classList.add('settled');
-  root.style.removeProperty('--intro-shift');   // the intro's timing must not hold back later transitions
 }
 
 window.omcIntro = root.classList.contains('motion') ? run() : Promise.resolve();
