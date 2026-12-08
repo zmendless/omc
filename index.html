@@ -57,6 +57,8 @@
   .sound-toggle .off, .sound-toggle[aria-pressed="false"] .on { display: none; }
   .sound-toggle[aria-pressed="false"] .off { display: block; }
   .nav .sound-toggle:not([hidden]) + .btn { margin-left: 0; }
+  /* the "soru sor" pill takes the push to the right when it is there (shared/feedback.js) */
+  .nav [data-feedback]:not([hidden]) ~ .sound-toggle, .nav [data-feedback]:not([hidden]) ~ .btn { margin-left: 0; }
 
   /* ---------- hero: the OMC wordmark in white over the photo ---------- */
   .hero { position: relative; text-align: center; padding: calc(76px + env(safe-area-inset-top)) 12px 40px; }
@@ -326,7 +328,9 @@
   .index b { color: var(--blue); }
   .cta h2 { font-size: clamp(1.7rem, 7vw, 2.6rem); max-width: 14ch; margin: 0 auto; }
   .cta p { margin: 12px auto 0; color: var(--ink-2); max-width: 34ch; }
-  .cta .actions { margin-top: 26px; display: flex; justify-content: center; }
+  .cta .actions { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+  .btn-ask { min-height: 60px; padding: 0 26px; font-size: 1rem; }
+  .btn-ask svg { width: 18px; height: 18px; }
   /* the join button: the page's one blue action, big, with an arrow that runs ahead on hover and
      a soft ring that breathes out from it now and then */
   .btn-join { position: relative; min-height: 60px; padding: 0 8px 0 30px; gap: 18px; color: #fff; background: var(--blue);
@@ -349,10 +353,12 @@
   footer .wrap { padding-top: 24px; padding-bottom: calc(28px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; font-size: 0.8125rem; color: var(--ink-3); }
   footer .mark { height: 13px; width: auto; fill: var(--ink-3); }
   /* the club's Instagram (glyph: Simple Icons, CC0) */
-  .ig { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink-2); text-decoration: none; font-weight: 500; }
-  .ig svg { width: 16px; height: 16px; flex: none; }
-  .ig:hover { color: var(--blue); }
-  footer .ig { margin-left: auto; }
+  .ig, .ask { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink-2); text-decoration: none; font-weight: 500; }
+  .ig svg, .ask svg { width: 16px; height: 16px; flex: none; }
+  .ig:hover, .ask:hover { color: var(--blue); }
+  [data-feedback][hidden] { display: none; }
+  footer .ig, footer .ask { margin-left: auto; }
+  footer .ask:not([hidden]) + .ig { margin-left: 0; }
   .cta .follow { margin-top: 10px; font-size: 0.875rem; }
 
   @media (min-width: 820px) {
@@ -583,6 +589,7 @@
     <a href="#neler">neler oluyor</a>
     <a href="#kalkulus">kalkülüs</a>
   </div>
+  <a class="btn btn-light btn-sm" href="#" data-feedback hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg><span>soru sor</span></a>
   <button class="sound-toggle" type="button" aria-pressed="true" aria-label="sesi kapat" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="on"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="off"><path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z"/><path d="m16.5 14.5 5-5"/><path d="m16.5 9.5 5 5"/></svg></button>
   <a class="btn btn-dark btn-sm" href="#katil" data-join>katıl</a>
 </nav>
@@ -687,7 +694,7 @@
       <div class="cta">
         <h2 class="display">toplam seninle başlıyor.</h2>
         <p>9., 10., 11. veya 12. sınıftaysanız başvurabilirsiniz. ön bilgi gerekmiyor.</p>
-        <div class="actions"><a class="btn btn-join" href="#" data-join data-join-main><span>katıl</span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></i></a></div>
+        <div class="actions"><a class="btn btn-join" href="#" data-join data-join-main><span>katıl</span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></i></a><a class="btn btn-light btn-ask" href="#" data-feedback hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg><span>soru sor</span></a></div>
         <p class="soon" hidden>başvuru formu yakında açılacak.</p>
         <p class="follow"><a class="ig" href="https://www.instagram.com/ofl.math/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span>instagram'da takip et: @ofl.math</span></a></p>
       </div>
@@ -700,6 +707,7 @@
   <div class="wrap">
     <svg class="mark" viewBox="110 905 2385 770" role="img" aria-label="omc"><path d="M1312.13,1256.02c31.527,-0 412.793,-331.788 412.793,-331.788c28.603,-0 28.603,2.487 28.603,32.334l0,690.214l-279.816,2.998l0,-31.09c196.493,-26.117 241.264,-56.475 241.264,-266.648l-0,-287.278l-368.114,254.943c-4.974,3.731 -22.786,13.382 -34.179,13.382c-11.392,0 -29.204,-9.651 -34.178,-13.382l-368.114,-254.943l0,287.278c0,210.173 44.771,240.531 241.264,266.648l-0,31.09l-279.816,-2.998l-0,-690.214c-0,-29.847 -0,-32.334 28.603,-32.334c0,-0 380.163,331.788 411.69,331.788Z"/><path d="M874.294,1294.36c0,-221.252 -148.525,-366.704 -375.922,-366.704c-234.568,0 -376.947,151.598 -376.947,366.704c-0,212.033 143.404,358.509 375.922,358.509c235.592,0 376.947,-148.525 376.947,-358.509Zm-156.719,-15.365c-0,71.702 -4.098,162.866 -47.119,233.543c-46.094,74.775 -117.796,97.31 -173.109,97.31c-60.434,0 -135.209,-28.681 -177.206,-106.528c-33.802,-63.508 -41.996,-136.234 -41.996,-224.325c-0,-65.556 3.073,-152.622 48.142,-222.276c41.997,-62.483 110.626,-88.09 171.06,-88.09c65.556,-0 136.234,28.68 177.206,96.285c38.924,65.556 43.022,144.428 43.022,214.081Z"/><path d="M2479.71,1407.92c-0,-20.696 -7.244,-21.731 -24.835,-21.731c-13.452,0 -22.766,0 -23.8,17.592c-7.244,138.662 -132.454,201.784 -236.968,201.784c-80.713,0 -167.636,-24.835 -221.445,-87.957c-48.635,-58.983 -61.053,-136.593 -61.053,-229.724c0,-57.948 3.104,-169.706 68.296,-238.002c67.262,-68.296 157.289,-79.679 211.098,-79.679c111.757,-0 210.063,78.644 232.828,210.063c3.104,19.661 4.139,21.73 27.939,21.73c26.905,0 27.94,-2.069 27.94,-28.974l-0,-222.48c-0,-19.661 -0,-28.974 -18.626,-28.974c-9.314,-0 -11.383,2.069 -19.661,9.313l-68.297,61.053c-64.157,-51.74 -133.488,-70.366 -203.854,-70.366c-257.663,-0 -415.986,154.184 -415.986,366.316c-0,212.132 158.323,366.316 415.986,366.316c193.506,0 310.438,-127.279 310.438,-246.28Z"/></svg>
     <span class="lc">orhangazi fen lisesi matematik kulübü</span>
+    <a class="ask" href="#" data-feedback hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg><span>soru ve öneriler</span></a>
     <a class="ig" href="https://www.instagram.com/ofl.math/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span>@ofl.math</span></a>
   </div>
 </footer>
@@ -709,6 +717,7 @@
   import * as demos from './shared/demos.js?v=7';
   import { wireJoin } from './shared/join.js?v=3';
   import { wireSound } from './shared/sound.js?v=9';
+  import { wireFeedback } from './shared/feedback.js?v=1';
   // formulas written in the page itself, as LaTeX
   document.querySelectorAll('.math').forEach((el) => demos.setTex(el, el.textContent));
   const run = (name, el) => { try { demos[name](el); } catch (err) { console.error(name, err); } };
@@ -716,6 +725,7 @@
   document.querySelectorAll('[data-demo]').forEach((el) => run(el.dataset.demo, el));
   run('calculus', document.getElementById('calc'));
   wireJoin();
+  wireFeedback();
   wireSound();
   // the grade check adds its own join link once a grade that can join is picked
   document.addEventListener('join-link', (e) => wireJoin(e.target));
