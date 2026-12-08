@@ -6,7 +6,7 @@
 // Everything is visible by default. The page's head script adds `motion` to <html> (not with
 // reduced motion), and only then does the CSS hold elements back for their entrance. If this
 // module never runs, the head script takes `motion` away again after a few seconds.
-import { odometer } from './demos.js?v=9';
+import { odometer } from './demos.js?v=11';
 
 const root = document.documentElement;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

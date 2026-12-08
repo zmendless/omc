@@ -106,6 +106,7 @@
   .verdict.swap { animation: verdictIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
   @media (prefers-reduced-motion: reduce) {
     .verdict.swap { animation-name: fadeIn; }
+    .msg.shown { animation: none; }
     .seg.ready .seg-pill { transition: none; }
     .seg button:active, .grades button:active { scale: none; }
     .viewer[open] { animation-name: fadeIn; }
@@ -160,7 +161,7 @@
   /* limit: the hole and the two points closing in on it */
   .hole { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
   .guides line { stroke: var(--blue); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.6; }
-  .readout.lim { flex-direction: column; align-items: flex-end; gap: 2px; margin-left: auto; }
+  .readout.lim { flex-direction: row; flex-wrap: wrap; gap: 4px 18px; width: 100%; }
   .readout.lim .katex { font-size: 1em; }
   /* halving: ½ + ¼ + ⅛ + … */
   .cell.alt { fill: var(--blue-3); }
@@ -224,18 +225,23 @@
      arrive at the bottom and push the earlier ones up */
   .chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
   .msg { position: relative; max-width: 84%; padding: 8px 13px 9px; border-radius: 18px; font-size: 0.9375rem; line-height: 1.4; }
-  .msg:not(.typing, .shown) { display: none; }
+  .msg:not(.shown) { display: none; }
   .chat.measure .msg { display: block; visibility: hidden; }
   .msg .who { display: block; font-size: 0.6875rem; font-weight: 600; opacity: 0.65; }
-  .msg.a { align-self: flex-start; background: rgb(255 255 255 / 0.82); box-shadow: var(--glass-ring); border-bottom-left-radius: 6px; }
-  .msg.b { align-self: flex-end; background: var(--blue); color: #fff; border-bottom-right-radius: 6px; }
-  .msg.shown { animation: msgIn 0.35s var(--ease) both; }
-  /* while someone is typing, only a small bubble with three dots, not the size of what is coming */
-  .msg.typing { width: 58px; height: 34px; padding: 0; animation: msgIn 0.25s var(--ease) both; }
-  .msg.typing > * { display: none; }
-  .msg.typing::after { content: "• • •"; position: absolute; left: 50%; top: 50%; translate: -50% -50%; letter-spacing: 0.1em; opacity: 0.6; animation: blink 1s infinite; white-space: nowrap; }
-  @keyframes msgIn { from { opacity: 0; translate: 0 6px; } }
-  @keyframes blink { 50% { opacity: 0.2; } }
+  .msg.a, .typing-dots.a { align-self: flex-start; background: rgb(255 255 255 / 0.82); box-shadow: var(--glass-ring); border-bottom-left-radius: 6px; }
+  .msg.b, .typing-dots.b { align-self: flex-end; background: var(--blue); color: #fff; border-bottom-right-radius: 6px; }
+  /* a message pops out of its tail corner, overshooting a little, like a messaging app */
+  .msg.a, .typing-dots.a { transform-origin: 0 100%; }
+  .msg.b, .typing-dots.b { transform-origin: 100% 100%; }
+  .msg.shown { animation: msgPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  @keyframes msgPop { from { opacity: 0; scale: 0.4; } 40% { opacity: 1; } }
+  /* someone is typing: three dots that bounce one after another */
+  .typing-dots { display: flex; gap: 4px; padding: 13px 14px; border-radius: 18px; animation: msgPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  .typing-dots i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.45; animation: dotHop 1.1s ease-in-out infinite; }
+  .typing-dots.a i { color: var(--ink-2); }
+  .typing-dots i:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dots i:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes dotHop { 0%, 60%, 100% { translate: 0 0; opacity: 0.45; } 30% { translate: 0 -4px; opacity: 0.9; } }
 
   /* the special days */
   /* the countdown shrinks unit by unit: days largest, seconds smallest */
@@ -309,6 +315,14 @@
   .handle { fill: #fff; stroke: var(--blue); stroke-width: 2.5; cursor: grab; }
   .handle-hit { fill: transparent; cursor: grab; }
   .slat { fill: rgb(47 111 224 / 0.16); stroke: var(--blue); stroke-width: 1; }
+  .grid line.axis0 { stroke: rgb(11 13 18 / 0.28); }
+  .lbl.q { fill: var(--blue); font-weight: 700; font-size: 14px; }
+  .fo.fx > div { font-size: 12.5px; color: var(--ink-2); }
+  .lbl.tick { font-size: 11px; fill: var(--ink-3); transition: fill 0.3s; }
+  .lbl.tick.hot { fill: var(--blue); font-weight: 700; }
+  .under { fill: rgb(47 111 224 / 0.07); }
+  .winfoot .ctl .cap { white-space: nowrap; }
+  .winfoot .readout .katex { font-size: 1.12em; }
   .winfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px 12px; border-top: 0.5px solid var(--line); min-height: 52px; }
   .winfoot .ctl { margin: 0; flex: 1 1 220px; min-width: 0; }
   .readout { display: flex; align-items: baseline; gap: 8px; font-size: 0.8125rem; color: var(--ink-3); }
@@ -719,7 +733,7 @@
 
 <script type="module">
   // the interactive pieces, each on its own: one failing does not leave the others empty
-  import * as demos from './shared/demos.js?v=9';
+  import * as demos from './shared/demos.js?v=11';
   import { wireJoin } from './shared/join.js?v=3';
   import { wireSound } from './shared/sound.js?v=9';
   import { wireFeedback } from './shared/feedback.js?v=1';
@@ -743,7 +757,7 @@
 </script>
 <script type="module">
   // the page's motion; separate, so a problem here cannot stop the pieces
-  import './shared/motion.js?v=14';
+  import './shared/motion.js?v=16';
 </script>
 <script type="module">
   // the blue fluid behind the page; started once the intro has settled, so it never competes with it.

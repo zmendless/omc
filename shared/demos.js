@@ -158,36 +158,44 @@ export function discussion(el) {
   const again = h('button', { type: 'button', class: 'btn btn-light btn-sm', onclick: () => play(true) }, icon('rotate-ccw'), h('span', {}, 'baştan oynat'));
   el.append(h('p', { class: 'cap' }, 'örnek tartışma'), list, h('div', { class: 'ctl end' }, again));
 
+  // "typing…" is its own small bubble with three bouncing dots, shown on the sender's side
+  // before each message, as in a messaging app; it never takes the size of what is coming
+  const dots = h('li', { class: 'typing-dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
+
   // keep the room the finished conversation needs, so the card does not grow as messages arrive
   let lastW = 0;
   const fit = () => {
-    const typing = msgs.filter((m) => m.classList.contains('typing'));
-    typing.forEach((m) => m.classList.remove('typing'));
+    const showing = msgs.map((m) => m.classList.contains('shown'));
+    const dotsIn = dots.isConnected; dots.remove();
     list.style.minHeight = ''; list.classList.add('measure');
     list.style.minHeight = list.offsetHeight + 'px';
     list.classList.remove('measure');
-    typing.forEach((m) => m.classList.add('typing'));
+    msgs.forEach((m, i) => m.classList.toggle('shown', showing[i]));
+    if (dotsIn) list.append(dots);
   };
   new ResizeObserver(() => { if (el.offsetWidth !== lastW) { lastW = el.offsetWidth; fit(); } }).observe(el);
   window.omcMath?.then(fit);
 
   let timers = [];
+  const at = (ms, f) => timers.push(setTimeout(f, ms));
   // `replay`: the visitor asked for it, so each message lands with a sound (shared/sound.js
   // listens for `chat-message`); the first, automatic play stays silent
   function play(replay) {
     timers.forEach(clearTimeout); timers = [];
-    if (reduce) { msgs.forEach((m) => m.className = m.className.replace(/ (typing|shown)/g, '') + ' shown'); return; }
-    msgs.forEach((m) => m.classList.remove('typing', 'shown'));
-    let t = 200;
-    msgs.forEach((m) => {
-      timers.push(setTimeout(() => m.classList.add('typing'), t));
-      const said = lines[msgs.indexOf(m)][1];
-      t += 700 + (said.photo ? 40 + said.text.length : said.length) * 12;
-      timers.push(setTimeout(() => {
-        m.classList.remove('typing'); m.classList.add('shown');
+    dots.remove();
+    msgs.forEach((m) => m.classList.remove('shown'));
+    if (reduce) { msgs.forEach((m) => m.classList.add('shown')); return; }
+    let t = 300;
+    msgs.forEach((m, i) => {
+      const [who, said] = lines[i], len = said.photo ? 60 + said.text.length : said.length;
+      const sameSender = i > 0 && lines[i - 1][0] === who;
+      t += sameSender ? 500 : 900;                       // reading the last message before answering
+      at(t, () => { dots.className = 'typing-dots ' + who; list.append(dots); });
+      t += Math.min(3400, 1100 + len * 26);              // typing time grows with the message
+      at(t, () => {
+        dots.remove(); m.classList.add('shown');
         if (replay) m.dispatchEvent(new Event('chat-message', { bubbles: true }));
-      }, t));
-      t += 350;
+      });
     });
   }
   new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { io.disconnect(); play(); } }, { threshold: 0.4 }).observe(el);
@@ -621,16 +629,24 @@ export function calculus(el) {
     if (!reduce) replay(panes[t.id], 'enter');
   }
 
-  function plot(pane, X0, X1, Y0, Y1, label) {
+  function plot(pane, X0, X1, Y0, Y1, label, xName = 'x', yName = 'y') {
     const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': label }, pane);
     const sx = (x) => pad + (x - X0) / (X1 - X0) * (W - 2 * pad);
     const sy = (y) => H - pad - (y - Y0) / (Y1 - Y0) * (H - 2 * pad);
     const grid = s('g', { class: 'grid' }, svg);
     for (let x = Math.ceil(X0); x <= X1; x++) s('line', { x1: sx(x), y1: pad, x2: sx(x), y2: H - pad }, grid);
     for (let y = Math.ceil(Y0); y <= Y1; y++) s('line', { x1: pad, y1: sy(y), x2: W - pad, y2: sy(y) }, grid);
+    if (Y0 <= 0) s('line', { class: 'axis0', x1: pad, y1: sy(0), x2: W - pad, y2: sy(0) }, grid);
+    if (X0 <= 0) s('line', { class: 'axis0', x1: sx(0), y1: pad, x2: sx(0), y2: H - pad }, grid);
+    svgText(svg, W - pad - 4, H - pad - 8, xName, 'lbl soft');
+    svgText(svg, pad + 12, pad + 6, yName, 'lbl soft');
     const trace = (f) => { let d = ''; for (let i = 0; i <= 160; i++) { const x = X0 + (i / 160) * (X1 - X0); d += (i ? 'L' : 'M') + sx(x).toFixed(1) + ' ' + sy(f(x)).toFixed(1); } return d; };
     const k = ((H - 2 * pad) / (Y1 - Y0)) / ((W - 2 * pad) / (X1 - X0));   // screen slope per unit slope
-    return { svg, sx, sy, trace, k, ux: (px) => X0 + (px - pad) / (W - 2 * pad) * (X1 - X0) };
+    // lines that could run past the plot (a tangent, guides) go in `clip`, which stops at its edge
+    const id = 'clip-' + pane.id;
+    s('rect', { x: pad, y: pad, width: W - 2 * pad, height: H - 2 * pad }, s('clipPath', { id }, s('defs', {}, svg)));
+    const clip = s('g', { 'clip-path': `url(#${id})` }, svg);
+    return { svg, clip, sx, sy, trace, k, ux: (px) => X0 + (px - pad) / (W - 2 * pad) * (X1 - X0) };
   }
   // a line through (px, py) with slope m, drawn L px each way
   const lineAt = (line, px, py, m, k, L = 90) => {
@@ -643,10 +659,14 @@ export function calculus(el) {
   {
     const f = (x) => x + 1;   // (x² − 1)/(x − 1), wherever x ≠ 1
     const P = plot(panes.limit, -0.5, 3, 0, 4, 'f(x) = (x² − 1)/(x − 1) grafiği; x = 1 noktasında delik var, x 1’e yaklaştıkça f(x) 2’ye yaklaşıyor');
+    const guides = s('g', { class: 'guides' }, P.clip);
     s('path', { class: 'curve', d: P.trace(f), pathLength: 1 }, P.svg);
-    const guides = s('g', { class: 'guides' }, P.svg);
-    const left = s('circle', { class: 'dot p', r: 4.5 }, P.svg), right = s('circle', { class: 'dot p', r: 4.5 }, P.svg);
+    const fx = svgTex(P.svg, 'fx'); fx.set('f(x) = \\dfrac{x^2 - 1}{x - 1}'); fx.at(112, 34);
+    // where x goes (1) and where f(x) goes (2), lit up once the points are close
+    const t1 = svgText(P.svg, P.sx(1), H - pad + 11, '1', 'lbl tick'), t2 = svgText(P.svg, pad - 8, P.sy(2), '2', 'lbl tick');
+    const left = s('circle', { class: 'dot p', r: 4.5 }, P.svg), right = s('circle', { class: 'dot', r: 4.5 }, P.svg);
     s('circle', { class: 'hole', cx: P.sx(1), cy: P.sy(2), r: 5.5 }, P.svg);   // on top: the hole stays visible as the points close in
+    svgText(P.svg, P.sx(1) + 11, P.sy(2) + 13, '?', 'lbl q');
     const r = range('1’e uzaklık', 0, 100, 0, 1, 'x’in 1’e uzaklığı');
     const table = h('span', { class: 'readout lim' });
     foots.limit.append(r.row, table);
@@ -660,8 +680,25 @@ export function calculus(el) {
         s('line', { x1: P.sx(-0.5), y1: P.sy(f(x)), x2: P.sx(x), y2: P.sy(f(x)) }, guides);
       }
       table.replaceChildren(tex(`f(${tn(1 - d, 3)}) = ${tn(f(1 - d), 3)}`), tex(`f(${tn(1 + d, 3)}) = ${tn(f(1 + d), 3)}`));
+      const near = d < 0.05;
+      t1.classList.toggle('hot', near); t2.classList.toggle('hot', near);
     };
     r.input.addEventListener('input', draw); draw();
+    // the first time the window comes into view, the two points walk in towards x = 1 by themselves
+    let touched = false;
+    r.input.addEventListener('pointerdown', () => { touched = true; });
+    if (!reduce) new IntersectionObserver((es, io) => {
+      if (!es[0].isIntersecting) return;
+      io.disconnect();
+      const t0 = performance.now(), end = 82;
+      const step = (now) => {
+        if (touched || panes.limit.hidden) return;
+        const q = Math.min(1, (now - t0) / 2600), e = 1 - (1 - q) ** 3;
+        r.input.value = Math.round(e * end); draw();
+        if (q < 1) requestAnimationFrame(step);
+      };
+      setTimeout(() => requestAnimationFrame(step), 500);
+    }, { threshold: 0.6 }).observe(panes.limit);
   }
 
   // derivative: drag the point, the slope is the derivative
@@ -669,19 +706,22 @@ export function calculus(el) {
     const f = (x) => 0.18 * x ** 3 - 0.9 * x ** 2 + 0.6 * x + 2.2;
     const df = (x) => 0.54 * x ** 2 - 1.8 * x + 0.6;
     const X0 = -1, X1 = 4.6;
-    const P = plot(panes.turev, X0, X1, -0.2, 4, 'eğri ve teğet; noktayı sürükle ya da ok tuşlarını kullan');
+    const P = plot(panes.turev, X0, X1, -0.2, 4, 'eğri ve teğet; noktayı sürükle ya da ok tuşlarını kullan', 't', 'konum');
+    const tan = s('line', { class: 'tan' }, P.clip);
     s('path', { class: 'curve', d: P.trace(f), pathLength: 1 }, P.svg);
-    const tan = s('line', { class: 'tan' }, P.svg);
     const hit = s('circle', { class: 'handle-hit', r: 24 }, P.svg), handle = s('circle', { class: 'handle', r: 8 }, P.svg);
     const out = h('span', { class: 'readout' });
-    foots.turev.append(out, h('span', { class: 'cap' }, 'noktayı sürükle'));
-    let kx = 0.5;
+    const sense = h('span', { class: 'cap' });
+    foots.turev.append(out, sense);
+    let kx = -0.3;   // start on a climb, so the slope is plain to see
     const place = (x) => {
       x = Math.min(Math.max(x, X0 + 0.15), X1 - 0.15);
       if (Math.round(x * 10) !== Math.round(kx * 10)) snapped(P.svg);   // each tenth of x
       kx = x;
       const px = P.sx(x), py = P.sy(f(x));
       lineAt(tan, px, py, df(x), P.k, 70);
+      const v = df(x);
+      sense.textContent = Math.abs(v) < 0.08 ? 'eğim 0: o an duruyor' : v > 0 ? 'eğim pozitif: ileri gidiyor' : 'eğim negatif: geri dönüyor';
       for (const c of [handle, hit]) { c.setAttribute('cx', px); c.setAttribute('cy', py); }
       setTex(out, `f'(${tn(x)}) = ${tn(df(x))}`);
     };
@@ -699,8 +739,10 @@ export function calculus(el) {
   {
     const f = (x) => 1.6 + Math.sin(x * 1.1) * 1.1 + x * 0.25;
     const X0 = 0, X1 = 5;
-    const P = plot(panes.integral, X0, X1, 0, 4, 'eğrinin altındaki alan, dikdörtgenlerle toplanıyor');
+    const P = plot(panes.integral, X0, X1, 0, 4, 'eğrinin altındaki alan, dikdörtgenlerle toplanıyor', 't', 'hız');
+    s('path', { class: 'under', d: P.trace(f) + `L${P.sx(X1)} ${P.sy(0)}L${P.sx(X0)} ${P.sy(0)}Z` }, P.svg);
     const slats = s('g', {}, P.svg);
+    let exact = 0; for (let i = 0; i < 4000; i++) exact += f(X0 + (i + 0.5) * (X1 - X0) / 4000) * (X1 - X0) / 4000;
     s('path', { class: 'curve', d: P.trace(f), pathLength: 1 }, P.svg);
     const r = range('dikdörtgen', 1, 7, 2);
     const out = h('span', { class: 'readout' });
@@ -716,7 +758,7 @@ export function calculus(el) {
       }
       r.out.textContent = n;
       r.input.setAttribute('aria-valuetext', `${n} dikdörtgen`);
-      setTex(out, `\\text{alan} \\approx ${tn(sum)}`);
+      setTex(out, `\\text{alan} \\approx ${tn(sum)} \\;\\to\\; \\textstyle\\int_0^5 v\\,dt = ${tn(exact)}`);
     };
     r.input.addEventListener('input', draw); draw();
   }
