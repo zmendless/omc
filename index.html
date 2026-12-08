@@ -126,6 +126,11 @@
   .badge { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 14px; border-radius: 12px; color: var(--blue);
     background: rgb(255 255 255 / 0.85); box-shadow: var(--glass-ring), 0 4px 12px -6px rgb(30 50 90 / 0.35); }
   .badge svg { width: 20px; height: 20px; }
+  /* the icon sits beside its heading, not stacked above it */
+  .act-text, .info > div { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
+  .act-text > *, .info > div > * { grid-column: 1 / -1; }
+  .act-text > .badge, .info > div > .badge { grid-column: 1; margin-bottom: 0; }
+  .act-text > .badge + h3, .info > div > .badge + h3 { grid-column: 2; margin-top: 0; }
   .act-text p { margin-top: 10px; color: var(--ink-2); max-width: 42ch; }
   .act h3 { margin-top: 6px; font-size: clamp(1.2rem, 4.6vw, 1.5rem); font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; max-width: 24ch; }
   .demo { padding: 16px; }
@@ -140,7 +145,7 @@
   .readout.big output { color: var(--ink); font-weight: 700; }
   .demo .readout.big { display: block; }
   .demo .readout.big output { font-size: inherit; min-width: 0; text-align: left; }
-  .fig { width: 100%; height: auto; max-height: 300px; margin: 0 auto; }
+  .fig { display: block; width: 100%; max-width: 480px; height: auto; max-height: 300px; margin: 0 auto; }
   .cell { fill: var(--blue); }
   .cell.copy { fill: var(--blue-soft); stroke: var(--blue); stroke-width: 1; stroke-dasharray: 3 2; }
   /* free fall: the area under v–t */
@@ -170,29 +175,14 @@
   .gap { fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
   .fo.mid > div { font-size: 15px; }
   .demo .note { margin-top: 6px; }
-  /* the parabola's peak */
-  .sym { stroke: var(--blue); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0.7; }
   .level { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
-  .room { fill: var(--blue); }
-  /* cauchy–schwarz */
-  .plane { touch-action: none; }
-  .grid line.axis0 { stroke: rgb(11 13 18 / 0.3); }
-  .para { fill: rgb(47 111 224 / 0.14); stroke: var(--blue-2); stroke-width: 1; stroke-dasharray: 3 3; }
-  .vec { stroke-width: 2.5; stroke-linecap: round; }
-  .vec.va, .tip.va { stroke: var(--blue); }
-  .vec.vb, .tip.vb { stroke: var(--ink); }
-  .tip { fill: #fff; stroke-width: 2.5; cursor: grab; }
-  .tip:focus-visible { outline: none; stroke-width: 4; }
-  .fo.vlbl > div { font-size: 11px; }
-  .cs-bar { display: flex; height: 14px; margin-top: 10px; border-radius: 999px; overflow: hidden; background: rgb(11 13 18 / 0.06); }
-  .cs-bar span { transition: width 0.25s var(--ease); }
-  .cs-bar .dot2 { background: var(--blue); }
-  .cs-bar .area2 { background: var(--blue-3); }
-  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; }
-  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-left: 6px; }
-  .legend i:first-child { margin-left: 0; }
-  .legend .k1 { background: var(--blue); }
-  .legend .k2 { background: var(--blue-3); }
+  .axes text.start { text-anchor: start; }
+  .fig.drag { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; }
+  /* the soda can */
+  .can { fill: var(--blue-soft); stroke: var(--blue); stroke-width: 1.5; stroke-linejoin: round; }
+  .can-lid { fill: #fff; stroke: var(--blue); stroke-width: 1.5; }
+  /* the birthday paradox */
+  .bday-p { font-family: var(--display); font-weight: 900; font-size: clamp(3rem, 14vw, 4.2rem); line-height: 1; color: var(--blue); font-variant-numeric: tabular-nums; }
   /* math (KaTeX) */
   .katex { font-size: 1.08em; }
   .readout .katex { color: var(--ink); }
@@ -230,15 +220,20 @@
   .msg .shot .fo.axis .katex { color: var(--ink-3); }
 
   /* the discussion */
-  .chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .msg { position: relative; max-width: 84%; padding: 8px 13px 9px; border-radius: 18px; font-size: 0.9375rem; line-height: 1.4; visibility: hidden; }
+  /* like a messaging app: the room for the whole talk is kept (demos.js measures it), messages
+     arrive at the bottom and push the earlier ones up */
+  .chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
+  .msg { position: relative; max-width: 84%; padding: 8px 13px 9px; border-radius: 18px; font-size: 0.9375rem; line-height: 1.4; }
+  .msg:not(.typing, .shown) { display: none; }
+  .chat.measure .msg { display: block; visibility: hidden; }
   .msg .who { display: block; font-size: 0.6875rem; font-weight: 600; opacity: 0.65; }
   .msg.a { align-self: flex-start; background: rgb(255 255 255 / 0.82); box-shadow: var(--glass-ring); border-bottom-left-radius: 6px; }
   .msg.b { align-self: flex-end; background: var(--blue); color: #fff; border-bottom-right-radius: 6px; }
-  .msg.shown { visibility: visible; animation: msgIn 0.35s var(--ease) both; }
-  .msg.typing { visibility: visible; }
-  .msg.typing > * { visibility: hidden; }
-  .msg.typing::after { content: "• • •"; position: absolute; left: 14px; top: 50%; translate: 0 -50%; letter-spacing: 0.1em; opacity: 0.6; animation: blink 1s infinite; }
+  .msg.shown { animation: msgIn 0.35s var(--ease) both; }
+  /* while someone is typing, only a small bubble with three dots, not the size of what is coming */
+  .msg.typing { width: 58px; height: 34px; padding: 0; animation: msgIn 0.25s var(--ease) both; }
+  .msg.typing > * { display: none; }
+  .msg.typing::after { content: "• • •"; position: absolute; left: 50%; top: 50%; translate: -50% -50%; letter-spacing: 0.1em; opacity: 0.6; animation: blink 1s infinite; white-space: nowrap; }
   @keyframes msgIn { from { opacity: 0; translate: 0 6px; } }
   @keyframes blink { 50% { opacity: 0.2; } }
 
@@ -678,10 +673,10 @@
     <div class="wrap">
       <ol class="acts">
         <li class="act"><div class="act-text"><span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"/></svg></span><h3>tartışarak öğrenme</h3><p>konuları öğrenciler arasında tartışarak öğreniyoruz. örnek bir tartışma:</p></div><div class="demo" data-demo="discussion"></div></li>
-        <li class="act"><div class="act-text"><span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"/></svg></span><h3>matematiksel düşünme</h3><p>bir problemi farklı açılardan görmeye çalışıyoruz. örneğin sonsuz tane sayının toplamı nasıl 1 olabilir, <span class="math">\tfrac{1}{2} + \tfrac{1}{4} + \tfrac{1}{8} + \dots</span>:</p></div><div class="demo" data-demo="halving"></div></li>
-        <li class="act"><div class="act-text"><span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2"/></svg></span><h3>formüller ve kanıtları</h3><p>ezberlediğiniz formüllerin nereden geldiğini, kanıtlarını ve diğer bilim alanlarıyla ilgisini konuşuyoruz. örneğin bir parabolün tepe noktası, türev almadan, <span class="math">x = -\frac{b}{2a}</span>:</p></div><div class="demo" data-demo="parabolaPeak"></div></li>
+        <li class="act"><div class="act-text"><span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"/></svg></span><h3>matematiksel düşünme</h3><p>problemlere farklı açılardan bakıyoruz. örneğin sonsuz sayının toplamı nasıl 1 olur, <span class="math">\tfrac{1}{2} + \tfrac{1}{4} + \tfrac{1}{8} + \dots</span>:</p></div><div class="demo" data-demo="halving"></div></li>
+        <li class="act"><div class="act-text"><span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2"/></svg></span><h3>formüller ve kanıtları</h3><p>formüllerin nereden geldiğini ve nerede işe yaradığını konuşuyoruz. örneğin en az malzemeyle yapılan kola kutusu hangisi? türevle bulunur:</p></div><div class="demo" data-demo="sodaCan"></div></li>
         <li class="act"><div class="act-text"><span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg></span><h3>özel günler</h3><p>matematiğe özel günler için hazırlık yapıyoruz.</p></div><div class="demo" data-demo="mathDays"></div></li>
-        <li class="act"><div class="act-text"><span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></svg></span><h3>olimpiyat konuları</h3><p>matematik olimpiyatı konularına da değiniyoruz. örneğin cauchy–schwarz eşitsizliği, <span class="math">(a_1b_1 + a_2b_2)^2 \le (a_1^2 + a_2^2)(b_1^2 + b_2^2)</span>:</p></div><div class="demo" data-demo="cauchy"></div></li>
+        <li class="act"><div class="act-text"><span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></svg></span><h3>olimpiyat konuları</h3><p>olimpiyat konularına da değiniyoruz. örneğin doğum günü paradoksu: 23 kişilik bir grupta aynı gün doğmuş iki kişi olma ihtimali %50’den fazla.</p></div><div class="demo" data-demo="birthday"></div></li>
       </ol>
     </div>
   </section>
@@ -724,7 +719,7 @@
 
 <script type="module">
   // the interactive pieces, each on its own: one failing does not leave the others empty
-  import * as demos from './shared/demos.js?v=7';
+  import * as demos from './shared/demos.js?v=9';
   import { wireJoin } from './shared/join.js?v=3';
   import { wireSound } from './shared/sound.js?v=9';
   import { wireFeedback } from './shared/feedback.js?v=1';
@@ -748,7 +743,7 @@
 </script>
 <script type="module">
   // the page's motion; separate, so a problem here cannot stop the pieces
-  import './shared/motion.js?v=12';
+  import './shared/motion.js?v=14';
 </script>
 <script type="module">
   // the blue fluid behind the page; started once the intro has settled, so it never competes with it.

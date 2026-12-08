@@ -31,7 +31,7 @@ const replay = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.
 
 // A step a drag has snapped to (a grid point, a tenth along the curve). shared/sound.js listens
 // for it and clicks, like a slider's detent; the demos only say that it happened.
-const snapped = (el) => el.dispatchEvent(new Event('snap', { bubbles: true }));
+export const snapped = (el) => el.dispatchEvent(new Event('snap', { bubbles: true }));
 
 // a slider row; `label` may be text or a node (a formula), `name` is what screen readers hear
 export function range(label, min, max, value, step = 1, name = label) {
@@ -158,6 +158,19 @@ export function discussion(el) {
   const again = h('button', { type: 'button', class: 'btn btn-light btn-sm', onclick: () => play(true) }, icon('rotate-ccw'), h('span', {}, 'baştan oynat'));
   el.append(h('p', { class: 'cap' }, 'örnek tartışma'), list, h('div', { class: 'ctl end' }, again));
 
+  // keep the room the finished conversation needs, so the card does not grow as messages arrive
+  let lastW = 0;
+  const fit = () => {
+    const typing = msgs.filter((m) => m.classList.contains('typing'));
+    typing.forEach((m) => m.classList.remove('typing'));
+    list.style.minHeight = ''; list.classList.add('measure');
+    list.style.minHeight = list.offsetHeight + 'px';
+    list.classList.remove('measure');
+    typing.forEach((m) => m.classList.add('typing'));
+  };
+  new ResizeObserver(() => { if (el.offsetWidth !== lastW) { lastW = el.offsetWidth; fit(); } }).observe(el);
+  window.omcMath?.then(fit);
+
   let timers = [];
   // `replay`: the visitor asked for it, so each message lands with a sound (shared/sound.js
   // listens for `chat-message`); the first, automatic play stays silent
@@ -275,7 +288,7 @@ export function halving(el) {
   n.input.addEventListener('input', draw);
   let shown = 0;   // pieces painted last time: only a new piece grows in, a removed one just goes
   el.append(h('p', { class: 'cap' }, 'her adımda kalan parçanın yarısını boyuyoruz'), svg, sum, n.row,
-    h('p', { class: 'cap note' }, 'boyanmayan parça her adımda yarıya iner, ama hiç bitmez. toplam 1’e yaklaşır.'));
+    h('p', { class: 'cap note' }, 'boyanmayan parça hep yarıya iner ama hiç bitmez.'));
 
   function draw() {
     const k = +n.input.value;
@@ -459,124 +472,105 @@ export function pigeonhole(el) {
   draw();
 }
 
-// ---------- formulas and their proofs: a parabola's peak, found without a derivative ----------
-// The largest rectangle with perimeter 20: A = x(10 − x). Two widths x and 10 − x give the same
-// area (the same rectangle, turned), so the parabola is symmetric and its top sits halfway, x = 5.
-export function parabolaPeak(el) {
-  const L = 26, R = 190, B = 196, T = 16, Amax = 26;
-  const sx = (x) => L + x / 10 * (R - L), sy = (a) => B - a / Amax * (B - T);
-  const svg = s('svg', { class: 'fig', viewBox: '0 0 320 220', role: 'img' });
+// ---------- formulas and their proofs: the soda can that needs the least metal ----------
+// 330 ml in a cylinder: h = V/(πr²), so the metal is A(r) = 2πr² + 2V/r. Where the tangent of A
+// is flat, A'(r) = 4πr − 2V/r² = 0, so r³ = V/(2π) and h = 2r: as tall as it is wide.
+export function sodaCan(el) {
+  const V = 330, A = (r) => 2 * Math.PI * r * r + 2 * V / r, dA = (r) => 4 * Math.PI * r - 2 * V / (r * r);
+  const R0 = 2, R1 = 7, A0 = 240, A1 = 420;
+  const gx = (r) => 150 + (r - R0) / (R1 - R0) * 160, gy = (a) => 196 - (a - A0) / (A1 - A0) * 180;
+  const svg = s('svg', { class: 'fig drag', viewBox: '0 0 320 234', role: 'img' });
+  // the can, on the left, standing on y = 200
+  const k = 7, cx = 62, base = 200;
+  const body = s('path', { class: 'can' }, svg), lid = s('ellipse', { class: 'can-lid' }, svg);
+  const lr = svgTex(svg, 'axis'), lh = svgTex(svg, 'axis');
+  // A(r), on the right, with its tangent
   const axes = s('g', { class: 'axes' }, svg);
-  s('line', { x1: L, y1: B, x2: R + 4, y2: B }, axes);
-  s('line', { x1: L, y1: B, x2: L, y2: T - 4 }, axes);
-  for (const x of [0, 5, 10]) { const t = s('text', { x: sx(x), y: B + 14 }, axes); t.textContent = x; }
-  for (const a of [0, 25]) { const t = s('text', { x: L - 6, y: sy(a), class: 'v' }, axes); t.textContent = a; }
+  s('line', { x1: gx(R0), y1: 200, x2: gx(R1), y2: 200 }, axes);
+  s('line', { x1: gx(R0), y1: 200, x2: gx(R0), y2: 10 }, axes);
+  for (const r of [2, 3, 4, 5]) { const t = s('text', { x: gx(r), y: 212 }, axes); t.textContent = r; }
+  { const t = s('text', { x: gx(R1), y: 212, class: 'end' }, axes); t.textContent = 'r (cm)'; }
+  { const t = s('text', { x: gx(R0) + 4, y: 12, class: 'start' }, axes); t.textContent = 'malzeme A'; }
   let d = '';
-  for (let i = 0; i <= 100; i++) { const x = i / 10; d += (i ? 'L' : 'M') + sx(x).toFixed(1) + ' ' + sy(x * (10 - x)).toFixed(1); }
-  s('line', { class: 'sym', x1: sx(5), y1: B, x2: sx(5), y2: T - 2 }, svg);
+  for (let i = 0; i <= 100; i++) { const r = R0 + i / 100 * (R1 - R0); d += (i ? 'L' : 'M') + gx(r).toFixed(1) + ' ' + gy(A(r)).toFixed(1); }
   s('path', { class: 'curve', d }, svg);
-  const level = s('line', { class: 'level' }, svg);
-  const top = s('circle', { class: 'dot', cx: sx(5), cy: sy(25), r: 4.5 }, svg);
-  const p = s('circle', { class: 'dot p', r: 5 }, svg), q = s('circle', { class: 'dot', r: 5 }, svg);
-  // the rectangle itself, on the right: x wide, 10 − x tall
-  const RX = 216, RB = 196, k = 8.6;
-  const rect = s('rect', { class: 'room' }, svg);
-  const lw = svgTex(svg, 'axis'), lh = svgTex(svg, 'axis'), la = svgTex(svg, 'on-dark');
-  const x = range(tex('x'), 0.5, 9.5, 3, 0.5, 'genişlik x');
-  const eq = h('p', { class: 'readout big' }), sq = h('p', { class: 'readout big' });
-  x.input.addEventListener('input', draw);
-  el.append(h('p', { class: 'cap' }, ...rich('çevresi 20 olan dikdörtgenler: genişlik $x$, yükseklik $10 - x$')),
-    svg, eq, sq, x.row,
-    h('p', { class: 'cap note' }, ...rich('aynı alanı veren iki genişlik $x$ ve $10 - x$: aynı dikdörtgen, yan yatmış. parabol bu yüzden simetrik ve tepe noktası ikisinin tam ortasında, $x = 5$. genel olarak $ax^2 + bx + c$ için $x = -\\tfrac{b}{2a}$.')));
+  const tan = s('line', { class: 'tan' }, svg);
+  const pt = s('circle', { class: 'handle', r: 7 }, svg);
+
+  const r = range(tex('r'), R0, R1, 5.5, 0.05, 'yarıçap r, santimetre');
+  const eq = h('p', { class: 'readout big' }), der = h('p', { class: 'readout big' });
+  const verdict = h('p', { class: 'verdict', 'aria-live': 'polite' });
+  r.input.addEventListener('input', () => { draw(); tick(); });
+  el.append(h('p', { class: 'cap' }, '330 ml’lik kutunun yarıçapını değiştirin, hacim aynı kalır'), svg, eq, der, verdict, r.row);
+
+  // a click each quarter centimetre, like a slider's detent
+  let lastTick = Math.round(+r.input.value * 4);
+  const tick = () => { const t = Math.round(+r.input.value * 4); if (t !== lastTick) { lastTick = t; snapped(svg); } };
+  let drag = false;
+  const set = (e) => {
+    const b = svg.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 320;
+    if (x < 130) return;
+    r.input.value = Math.max(R0, Math.min(R1, R0 + (x - 150) / 160 * (R1 - R0)));
+    draw(); tick();
+  };
+  svg.addEventListener('pointerdown', (e) => { drag = true; svg.setPointerCapture(e.pointerId); set(e); });
+  svg.addEventListener('pointermove', (e) => { if (drag) set(e); });
+  svg.addEventListener('pointerup', () => { drag = false; });
 
   function draw() {
-    const w = +x.input.value, hh = 10 - w, A = w * hh;
-    const n = (v) => String(+v.toFixed(2)).replace('.', '{,}');
-    setTex(x.out, n(w));
-    p.setAttribute('cx', sx(w)); p.setAttribute('cy', sy(A));
-    q.setAttribute('cx', sx(hh)); q.setAttribute('cy', sy(A));
-    level.setAttribute('x1', L); level.setAttribute('x2', R); level.setAttribute('y1', sy(A)); level.setAttribute('y2', sy(A));
-    top.style.opacity = w === 5 ? 0 : 1;
-    rect.setAttribute('x', RX); rect.setAttribute('y', RB - hh * k); rect.setAttribute('width', w * k); rect.setAttribute('height', hh * k);
-    lw.set(`x = ${n(w)}`); lw.at(RX + w * k / 2, RB + 12);
-    lh.set(n(hh)); lh.at(RX + w * k + 16, RB - hh * k / 2);
-    la.set(n(A)); la.at(RX + w * k / 2, RB - hh * k / 2);
-    la.fo.style.display = w * k < 46 || hh * k < 18 ? 'none' : '';
-    svg.setAttribute('aria-label', `genişlik ${w}, yükseklik ${hh}, alan ${A}; aynı alan genişlik ${hh} ile de elde edilir`);
-    setTex(eq, `A = x(10 - x) = ${n(w)} \\cdot ${n(hh)} = ${n(A)}`);
-    setTex(sq, `A = 25 - (x - 5)^2 \\le \\mathbf{25}`);
+    const rr = +r.input.value, hh = V / (Math.PI * rr * rr), a = A(rr), slope = dA(rr);
+    const w = rr * k, top = base - hh * k, e = w * 0.28;
+    body.setAttribute('d', `M${cx - w} ${top}V${base}A${w} ${e} 0 0 0 ${cx + w} ${base}V${top}Z`);
+    lid.setAttribute('cx', cx); lid.setAttribute('cy', top); lid.setAttribute('rx', w); lid.setAttribute('ry', e);
+    lr.set(`r = ${tn(rr)}`); lr.at(cx, Math.min(base + e + 11, 224));
+    lh.set(`h = ${tn(hh)}`); lh.at(cx, Math.max(top - e - 9, 6));
+    const px = gx(rr), py = gy(a), m = -slope * (180 / (A1 - A0)) / (160 / (R1 - R0)), ang = Math.atan(m), L = 46;
+    tan.setAttribute('x1', px - Math.cos(ang) * L); tan.setAttribute('y1', py - Math.sin(ang) * L);
+    tan.setAttribute('x2', px + Math.cos(ang) * L); tan.setAttribute('y2', py + Math.sin(ang) * L);
+    pt.setAttribute('cx', px); pt.setAttribute('cy', py);
+    r.out.textContent = rr.toFixed(2).replace('.', ',') + ' cm';
+    svg.setAttribute('aria-label', `yarıçap ${tn(rr).replace('{,}', ',')} cm, yükseklik ${tn(hh).replace('{,}', ',')} cm, ${tn(a, 1).replace('{,}', ',')} santimetrekare malzeme`);
+    setTex(eq, `A = 2\\pi r^2 + \\frac{660}{r} = \\mathbf{${tn(a, 1)}}\\ \\text{cm}^2`);
+    setTex(der, `A'(r) = 4\\pi r - \\frac{660}{r^2} = ${tn(slope)}`);
+    const flat = Math.abs(slope) < 0.6;
+    verdict.className = 'verdict' + (flat ? ' yes' : '');
+    verdict.replaceChildren(...rich(flat
+      ? 'türev sıfır, teğet yatay: en az malzeme burada. en ekonomik kutunun yüksekliği çapına eşit, $h = 2r$.'
+      : slope < 0 ? 'türev negatif: kutuyu genişletmek malzemeyi azaltır.' : 'türev pozitif: kutuyu daraltmak malzemeyi azaltır.'));
   }
   draw();
 }
 
-// ---------- olympiad topics: the Cauchy–Schwarz inequality, as two arrows ----------
-// (a₁b₁ + a₂b₂)² ≤ (a₁² + a₂²)(b₁² + b₂²). The gap between the two sides is exactly the square of
-// the area of the parallelogram the arrows span (Lagrange): equality when they point the same way.
-export function cauchy(el) {
-  const W = 240, M = 4.5, k = W / (2 * M);
-  const sx = (x) => W / 2 + x * k, sy = (y) => W / 2 - y * k;
-  const svg = s('svg', { class: 'fig plane', viewBox: `0 0 ${W} ${W}`, role: 'group', 'aria-label': 'iki vektör; uçlarını sürükleyin ya da ok tuşlarıyla taşıyın' });
-  const grid = s('g', { class: 'grid' }, svg);
-  for (let i = -4; i <= 4; i++) {
-    s('line', { x1: sx(i), y1: sy(-M), x2: sx(i), y2: sy(M), class: i ? '' : 'axis0' }, grid);
-    s('line', { x1: sx(-M), y1: sy(i), x2: sx(M), y2: sy(i), class: i ? '' : 'axis0' }, grid);
-  }
-  const para = s('polygon', { class: 'para' }, svg);
-  const vecs = [{ c: [3, 1], cls: 'va', name: 'a' }, { c: [1, 2], cls: 'vb', name: 'b' }];
-  for (const v of vecs) {
-    v.line = s('line', { class: 'vec ' + v.cls, x1: sx(0), y1: sy(0) }, svg);
-    v.tip = s('circle', { class: 'tip ' + v.cls, r: 7, tabindex: 0, role: 'slider' }, svg);
-    v.lbl = svgTex(svg, 'vlbl');
-    v.tip.addEventListener('keydown', (e) => {
-      const d = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
-      if (!d) return;
-      e.preventDefault();
-      move(v, [v.c[0] + d[0], v.c[1] + d[1]]);
-    });
-  }
-  const bar = h('div', { class: 'cs-bar', 'aria-hidden': 'true' }, h('span', { class: 'dot2' }), h('span', { class: 'area2' }));
-  const legend = h('p', { class: 'legend cap' });
-  const eq = h('p', { class: 'readout big' }), verdict = h('p', { class: 'verdict', 'aria-live': 'polite' });
-  el.append(h('p', { class: 'cap' }, 'iki vektörün uçlarını sürükleyin'), svg, eq, bar, legend, verdict);
+// ---------- olympiad topics: the birthday paradox ----------
+// With n people, P(two share a birthday) = 1 − (365/365)(364/365)…((366 − n)/365): past 50% at 23.
+export function birthday(el) {
+  const P = (n) => { let q = 1; for (let i = 0; i < n; i++) q *= (365 - i) / 365; return 1 - q; };
+  const N1 = 60, gx = (n) => 30 + (n - 1) / (N1 - 1) * 280, gy = (p) => 122 - p * 110;
+  const svg = s('svg', { class: 'fig', viewBox: '0 0 320 140', role: 'img' });
+  const axes = s('g', { class: 'axes' }, svg);
+  s('line', { x1: gx(1), y1: gy(0), x2: gx(N1), y2: gy(0) }, axes);
+  s('line', { x1: gx(1), y1: gy(0), x2: gx(1), y2: gy(1) }, axes);
+  for (const n of [1, 23, 40, 60]) { const t = s('text', { x: gx(n), y: gy(0) + 13 }, axes); t.textContent = n; }
+  for (const [p, lbl] of [[0.5, '%50'], [1, '%100']]) { const t = s('text', { x: gx(1) - 4, y: gy(p), class: 'v' }, axes); t.textContent = lbl; }
+  s('line', { class: 'level', x1: gx(1), y1: gy(0.5), x2: gx(N1), y2: gy(0.5) }, svg);
+  let d = '';
+  for (let n = 1; n <= N1; n++) d += (n > 1 ? 'L' : 'M') + gx(n).toFixed(1) + ' ' + gy(P(n)).toFixed(1);
+  s('path', { class: 'curve', d }, svg);
+  const guide = s('line', { class: 'now' }, svg), dot = s('circle', { class: 'dot p', r: 4.5 }, svg);
+  const big = h('p', { class: 'bday-p' });
+  const n = range('kişi', 2, N1, 23, 1, 'kişi sayısı');
+  const why = h('p', { class: 'cap note' });
+  n.input.addEventListener('input', () => { draw(); snapped(svg); });
+  el.append(h('p', { class: 'cap' }, 'aynı gün doğmuş iki kişi olma ihtimali'), big, svg, n.row, why);
 
-  let drag = null;
-  const toC = (e) => { const r = svg.getBoundingClientRect(); return [((e.clientX - r.left) / r.width * W - W / 2) / k, (W / 2 - (e.clientY - r.top) / r.height * W) / k]; };
-  svg.addEventListener('pointerdown', (e) => {
-    const [x, y] = toC(e);
-    const near = vecs.map((v) => Math.hypot(v.c[0] - x, v.c[1] - y)), i = near[0] <= near[1] ? 0 : 1;
-    if (near[i] > 1) return;
-    drag = vecs[i]; svg.setPointerCapture(e.pointerId); e.preventDefault();
-  });
-  svg.addEventListener('pointermove', (e) => { if (drag) move(drag, toC(e).map(Math.round)); });
-  svg.addEventListener('pointerup', () => { drag = null; });
-  function move(v, c) {
-    c = c.map((t) => Math.max(-4, Math.min(4, t)));
-    if (!c[0] && !c[1]) return;   // an arrow needs a length
-    if (c[0] === v.c[0] && c[1] === v.c[1]) return;
-    v.c = c; draw();
-    snapped(svg);
-  }
   function draw() {
-    const [[a1, a2], [b1, b2]] = vecs.map((v) => v.c);
-    for (const v of vecs) {
-      const [x, y] = v.c, len = Math.hypot(x, y);
-      v.line.setAttribute('x2', sx(x)); v.line.setAttribute('y2', sy(y));
-      v.tip.setAttribute('cx', sx(x)); v.tip.setAttribute('cy', sy(y));
-      v.tip.setAttribute('aria-label', `${v.name} vektörü (${x}, ${y})`);
-      v.lbl.set(`${v.name} = (${x},\\,${y})`); const side = v.name === 'a' ? 1 : -1, nx = side * y / len, ny = -side * x / len;   // a's label on its right, b's on its left
-      v.lbl.at(sx(x + x / len * 0.5 + nx * 0.8), sy(y + y / len * 0.5 + ny * 0.8));
-    }
-    para.setAttribute('points', [[0, 0], [a1, a2], [a1 + b1, a2 + b2], [b1, b2]].map(([x, y]) => `${sx(x)},${sy(y)}`).join(' '));
-    const dot = a1 * b1 + a2 * b2, cross = a1 * b2 - a2 * b1, A = a1 * a1 + a2 * a2, B = b1 * b1 + b2 * b2;
-    const p = (t) => (t < 0 ? `(${t})` : t);
-    setTex(eq, `(${p(a1)} \\cdot ${p(b1)} + ${p(a2)} \\cdot ${p(b2)})^2 = ${dot * dot} \\;${cross ? '<' : '='}\\; ${A} \\cdot ${B} = ${A * B}`);
-    bar.children[0].style.width = (dot * dot / (A * B) * 100) + '%';
-    bar.children[1].style.width = (cross * cross / (A * B) * 100) + '%';
-    legend.replaceChildren(h('i', { class: 'k1' }), tex(`(a_1b_1 + a_2b_2)^2 = ${dot * dot}`), h('i', { class: 'k2' }), tex(`\\text{alan}^2 = ${cross * cross}`));
-    verdict.className = 'verdict' + (cross ? '' : ' yes');
-    verdict.replaceChildren(...rich(cross
-      ? `iki taraf arasındaki fark tam olarak paralelkenarın alanının karesi: $${A * B} - ${dot * dot} = ${Math.abs(cross)}^2$. alan negatif olamayacağı için eşitsizlik hep doğru.`
-      : 'vektörler aynı doğrultuda: paralelkenar düzleşti, alan 0, eşitlik sağlandı.'));
+    const k = +n.input.value, p = P(k), pct = (p * 100).toFixed(1).replace('.', ',');
+    n.out.textContent = k;
+    big.textContent = '%' + pct;
+    why.textContent = `${k} kişi ${k * (k - 1) / 2} farklı ikili oluşturur; ihtimal bu yüzden sanıldığından büyük.`;
+    guide.setAttribute('x1', gx(k)); guide.setAttribute('x2', gx(k)); guide.setAttribute('y1', gy(0)); guide.setAttribute('y2', gy(p));
+    dot.setAttribute('cx', gx(k)); dot.setAttribute('cy', gy(p));
+    svg.setAttribute('aria-label', `${k} kişide aynı gün doğmuş iki kişi olma ihtimali yüzde ${pct}`);
   }
   draw();
 }

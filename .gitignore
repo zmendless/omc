@@ -10,6 +10,7 @@
 # no longer used by the page (the 3D Σ was dropped, and an old alternative layout)
 /shared/sigma.js
 /shared/demos-alt.js
+/shared/demos-alt2.js
 /shared/vendor/three.module.min.js
 /shared/vendor/jsm/
 /shared/assets/sigma.glb
