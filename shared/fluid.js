@@ -315,6 +315,17 @@ function getWebGLContext (canvas) {
   return { gl, ext: { formatRGBA, formatRG, formatR, halfFloatTexType, supportLinearFiltering: !!supportLinearFiltering } };
 }
 
+// Whether the fluid can run here at all, known at once (before the intro), so the page can show
+// the still glow from the start instead of swapping it in later. A throwaway context is opened
+// and closed again; the mounted fluid opens its own.
+export function fluidCanRun() {
+  if (reduce || phone) return false;
+  const context = getWebGLContext(document.createElement('canvas'));
+  if (!context) return false;
+  context.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return true;
+}
+
 export function mountFluid(canvas, { onFail } = {}) {
   let stopped = false;
   const fail = () => { stopped = true; canvas.remove(); onFail?.(); };

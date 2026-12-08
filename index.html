@@ -731,10 +731,12 @@
   import './shared/motion.js?v=12';
 </script>
 <script type="module">
-  // the blue fluid behind the page; started once the intro has settled, so it never competes with it
-  import { mountFluid } from './shared/fluid.js?v=2';
+  // the blue fluid behind the page; started once the intro has settled, so it never competes with it.
+  // Where it cannot run at all, the still glow is there from the start, not swapped in after the intro.
+  import { mountFluid, fluidCanRun } from './shared/fluid.js?v=3';
   const canvas = document.querySelector('.fluid'), still = () => document.querySelector('.hero').classList.add('fluid-still');
-  Promise.resolve(window.omcIntro).then(() => mountFluid(canvas, { onFail: still })).catch(() => { canvas.remove(); still(); });
+  if (!fluidCanRun()) { canvas.remove(); still(); }
+  else Promise.resolve(window.omcIntro).then(() => mountFluid(canvas, { onFail: still })).catch(() => { canvas.remove(); still(); });
 
 </script>
 <script type="module">
